@@ -38,11 +38,16 @@ jobs:
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v2
 
-      - name: Install WiX Toolset 3.x
+      - name: Check WiX Toolset
         shell: pwsh
         run: |
-          choco install wixtoolset --version=3.14.1 -y --no-progress
-          Get-ChildItem 'C:\Program Files (x86)\MSBuild\Microsoft\WiX' -Recurse -Filter 'Wix.targets' -ErrorAction SilentlyContinue
+          $targets = @(
+            'C:\Program Files (x86)\MSBuild\Microsoft\WiX\v3.x\wix.targets',
+            'C:\Program Files (x86)\MSBuild\Microsoft\WiX\v3.x\Wix.targets'
+          )
+          $found = $false
+          foreach ($p in $targets) { if (Test-Path $p) { Write-Host "found $p"; $found = $true } }
+          if (-not $found) { throw 'WiX 3.x MSBuild targets not found' }
 
       - name: Resolve version
         id: ver
