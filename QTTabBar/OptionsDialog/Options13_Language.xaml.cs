@@ -351,13 +351,26 @@ namespace QTTabBarLib {
         #region Selection box events
         private void buildinCbx_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
+            // The selected index is data-bound, so this fires once while the dialog is still
+            // being built. Running the full config update there refreshed plugins on a
+            // half-initialised dialog, and any exception from that killed the options window
+            // before it was shown (users saw "nothing happens"). Only react to real user
+            // changes, and never let this handler take the dialog down.
+            if ( !IsLoaded ) return;
             if ( true != radUseLangFileYes.IsChecked)
             {
-                  WorkingConfig.lang.BuiltInLangSelectedIndex = buildinCbx.SelectedIndex;
-                  ConfigManager.LoadedConfig = QTUtility2.DeepClone(WorkingConfig);
-                  ConfigManager.WriteConfig();
-                  ConfigManager.UpdateConfig();
+                try
+                {
+                    WorkingConfig.lang.BuiltInLangSelectedIndex = buildinCbx.SelectedIndex;
+                    ConfigManager.LoadedConfig = QTUtility2.DeepClone(WorkingConfig);
+                    ConfigManager.WriteConfig();
+                    ConfigManager.UpdateConfig();
                     //QTUtility.ValidateTextResources
+                }
+                catch ( Exception ex )
+                {
+                    QTUtility2.MakeErrorLog(ex, "Options13_Language.buildinCbx_SelectionChanged");
+                }
             }
          }
         #endregion

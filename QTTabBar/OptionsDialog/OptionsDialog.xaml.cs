@@ -1,4 +1,4 @@
-//    This file is part of QTTabBar, a shell extension for Microsoft
+﻿//    This file is part of QTTabBar, a shell extension for Microsoft
 //    Windows Explorer.
 //    Copyright (C) 2007-2021  Quizo, Paul Accisano
 //
@@ -162,11 +162,15 @@ namespace QTTabBarLib {
             }
             catch (Exception ex) {
                 QTUtility2.MakeErrorLog(ex, "OptionsDialog ThreadEntry fatal error");
+                // Leave no half-built instance behind: the next "QTTabBar Options" click
+                // has to start a fresh thread instead of talking to a dead one.
                 if (!pulsed) {
                     lock(instanceThread) {
                         Monitor.PulseAll(instanceThread);
                     }
                 }
+                instance = null;
+                instanceThread = null;
             }
         }
 

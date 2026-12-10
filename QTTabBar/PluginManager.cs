@@ -202,10 +202,14 @@ StackTrace ---
                     asm.Enabled = true;
                 }
                 return asm;
-            });
+            })
+            // LoadAssembly returns null for assemblies it cannot use. Those nulls used to
+            // flow into "asm.PluginInformations" below and threw a NullReferenceException
+            // on the options dialog thread, killing the dialog before it was ever shown.
+            .Where(asm => asm != null);
             if (pluginAssemblies != null && pluginAssemblies.Count() > 0 )
             {
-                List<PluginAssembly> asmsToRefresh = pluginAssemblies.ToList();
+                List<PluginAssembly> asmsToRefresh = RemoveNullAssemblies(pluginAssemblies);
                 // Uninstall the currently installed Assemblies that aren't in the new list
                 foreach(PluginAssembly asm in PluginAssemblies.Except(asmsToRefresh).ToList()) {
                     UninstallPluginAssembly(asm);
@@ -230,6 +234,14 @@ StackTrace ---
                 }
                 InstanceManager.LocalTabBroadcast(tabbar => tabbar.pluginServer.RefreshPlugins());
             }
+        }
+
+        // LoadAssembly reports unusable assemblies by returning null. Callers must drop
+        // those entries: a null in this list is dereferenced further down and used to tear
+        // down the whole options dialog thread.
+        internal static List<PluginAssembly> RemoveNullAssemblies(IEnumerable<PluginAssembly> source) {
+            if(source == null) return new List<PluginAssembly>();
+            return source.Where(asm => asm != null).ToList();
         }
 
         public static void SavePluginAssemblyPaths(List<string> paths) {
@@ -428,9 +440,6 @@ StackTrace ---
                                     PluginInformation info = new PluginInformation(pluginAtt, path, pluginID, type.FullName);
                                     GetImageFromAssembly(assembly, type, info);
                                     dicPluginInformations[pluginID] = info;
-                                }
-                                else {
-                                    QTUtility2.MakeErrorLog(null, "failed attribute");
                                 }
                             }
                         }
