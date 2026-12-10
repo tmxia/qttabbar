@@ -290,6 +290,12 @@
 #ifndef _PSTDINT_H_INCLUDED
 #define _PSTDINT_H_INCLUDED
 
+/* VC10 及以后自带完整的 stdint.h，直接用系统头，避免与 stdint 的
+   uint32_t/int32_t 等 typedef 冲突（MSVC v143 下 C2371）。 */
+#if defined(_MSC_VER) && (_MSC_VER >= 1600)
+#include <stdint.h>
+#else
+
 #ifndef SIZE_MAX
 # define SIZE_MAX (~(size_t)0)
 #endif
@@ -796,4 +802,5 @@ int main () {
 	return EXIT_SUCCESS;
 }
 
+#endif /* _MSC_VER < 1600 */
 #endif
