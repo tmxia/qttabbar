@@ -28,12 +28,20 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Enable .NET Framework 3.5
-        continue-on-error: true
+      - name: Install .NET 3.5 reference assemblies
         shell: pwsh
         run: |
-          dism /online /enable-feature /featurename:NetFx3 /all /norestart
-          Get-ChildItem 'C:\Program Files (x86)\Reference Assemblies\Microsoft\Framework\.NETFramework' -ErrorAction SilentlyContinue
+          $base = 'C:\Program Files (x86)\Reference Assemblies\Microsoft\Framework\.NETFramework\v3.5'
+          if (-not (Test-Path $base)) {
+            $nupkg = "$env:RUNNER_TEMP\net35.nupkg"
+            Invoke-WebRequest -Uri 'https://www.nuget.org/api/v2/package/Microsoft.NETFramework.ReferenceAssemblies.net35/1.0.3' -OutFile $nupkg
+            Copy-Item $nupkg "$nupkg.zip"
+            Expand-Archive "$nupkg.zip" -DestinationPath "$env:RUNNER_TEMP\net35" -Force
+            New-Item -ItemType Directory -Force -Path $base | Out-Null
+            Copy-Item "$env:RUNNER_TEMP\net35\build\.NETFramework\v3.5\*" $base -Recurse -Force
+          }
+          (Get-ChildItem $base -Filter *.dll | Measure-Object).Count
+          Write-Host "mshtml.tlb: $(Test-Path C:\Windows\System32\mshtml.tlb), syswow64: $(Test-Path C:\Windows\SysWOW64\mshtml.tlb)"
 
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v2
