@@ -66,6 +66,12 @@ jobs:
           "version=$v" >> $env:GITHUB_OUTPUT
           Write-Host "Building QTTabBar $v"
 
+      - name: Run unit tests
+        shell: pwsh
+        run: |
+          dotnet test 'QTTabBar.Tests\QTTabBar.Tests.csproj' --configuration Release --logger "console;verbosity=normal"
+          if ($LASTEXITCODE -ne 0) { throw "单元测试失败，停止出包" }
+
       - name: Build payloads
         shell: pwsh
         run: |

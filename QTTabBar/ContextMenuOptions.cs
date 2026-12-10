@@ -69,28 +69,25 @@ namespace QTTabBarLib {
         public int InvokeCommand(ref CMINVOKECOMMANDINFO pici) {
             long verb = pici.lpVerb.ToInt64();
             if((verb >> 16) != 0) return unchecked((int)0x80070057); // E_INVALIDARG: string verbs unsupported.
-            // Never let an exception disappear into the shell: a throwing InvokeCommand is
-            // silently ignored by Explorer, which looks exactly like "the menu item does
-            // nothing". Log it and surface it to the user instead.
-            try {
-                // Normally the toolbar band triggers this on load. Without a band (e.g.
-                // Explorer never hosts the toolbar), InstanceManager/Config/etc. are
-                // never set up, so force it before doing anything else below.
-                System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(QTUtility).TypeHandle);
-                if((uint)verb == CMD_OPTIONS) {
+            if((uint)verb != CMD_OPTIONS) return 0;
+
+            // This runs on Explorer's own UI thread, the one that owns the context menu.
+            // Anything slow or modal here freezes the whole shell (a desktop right-click
+            // hung the taskbar with a message box shown from this thread). So: hand the
+            // work to a background thread, return immediately, and never surface UI from
+            // the shell thread - failures go to the log only.
+            System.Threading.Tasks.Task.Run(() => {
+                try {
+                    // Normally the toolbar band triggers this on load. Without a band (e.g.
+                    // Explorer never hosts the toolbar), InstanceManager/Config/etc. are
+                    // never set up, so force it before opening the dialog.
+                    System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(QTUtility).TypeHandle);
                     OptionsDialog.Open();
                 }
-            }
-            catch(Exception ex) {
-                QTUtility2.MakeErrorLog(ex, "ContextMenuOptions.InvokeCommand");
-                try {
-                    System.Windows.Forms.MessageBox.Show(
-                        "QTTabBar options failed to open:\n\n" + ex + "\n\nDetails: %APPDATA%\\QTTabBar\\QTTabBarException.log",
-                        "QTTabBar", System.Windows.Forms.MessageBoxButtons.OK, System.Windows.Forms.MessageBoxIcon.Error);
+                catch(Exception ex) {
+                    QTUtility2.MakeErrorLog(ex, "ContextMenuOptions.InvokeCommand");
                 }
-                catch {
-                }
-            }
+            });
             return 0;
         }
 
