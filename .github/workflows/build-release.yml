@@ -62,19 +62,23 @@ jobs:
                      'ReachFramework','System.Printing','UIAutomationProvider','UIAutomationTypes',
                      'WindowsFormsIntegration','System.Windows.Presentation')
           foreach ($n in $names) {
-            $dll = Get-ChildItem "C:\Windows\assembly\GAC_MSIL\$n" -Recurse -Filter "$n.dll" -ErrorAction SilentlyContinue |
-                   Select-Object -First 1
-            if ($dll) {
-              Copy-Item $dll.FullName (Join-Path $base "$n.dll") -Force
-              Write-Host "copied $n <- $($dll.FullName)"
+            $cand = @()
+            foreach ($g in @('GAC_MSIL','GAC_32','GAC_64')) {
+              $cand += Get-ChildItem "C:\Windows\assembly\$g\$n" -Recurse -Filter "$n.dll" -ErrorAction SilentlyContinue
+            }
+            $pick = $cand | Where-Object { $_.DirectoryName -like '*3.0.0.0*' } | Select-Object -First 1
+            if (-not $pick) { $pick = $cand | Select-Object -First 1 }
+            if ($pick) {
+              Copy-Item $pick.FullName (Join-Path $base "$n.dll") -Force
+              Write-Host "copied $n <- $($pick.FullName)"
             } else {
               Write-Host "MISSING $n"
             }
           }
-          $a = [System.Reflection.Assembly]::LoadFile((Join-Path $base 'WindowsBase.dll'))
-          Write-Host "ISealable present: $($null -ne $a.GetType('System.Windows.ISealable'))"
-          $a = [System.Reflection.Assembly]::LoadFile((Join-Path $base 'PresentationFramework.dll'))
-          Write-Host "PresentationFramework: $($a.GetName().Version)"
+          $wb = [System.Reflection.Assembly]::LoadFile((Join-Path $base 'WindowsBase.dll'))
+          Write-Host "ISealable present: $($null -ne $wb.GetType('System.Windows.ISealable'))"
+          $pc = [System.Reflection.Assembly]::LoadFile((Join-Path $base 'PresentationCore.dll'))
+          Write-Host "IAddChildInternal present: $($null -ne $pc.GetType('System.Windows.Markup.IAddChildInternal')), ver=$($pc.GetName().Version)"
 
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v2
