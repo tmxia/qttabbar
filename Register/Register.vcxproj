@@ -78,25 +78,25 @@
   </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <PostBuildEvent>
-      <Command>cd $(ProjectDir)
+      <Command Condition="'$(QT_SKIP_REGISTER)' != 'true'">cd $(ProjectDir)
 call Register.bat $(Configuration)</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <PostBuildEvent>
-      <Command>cd $(ProjectDir)
+      <Command Condition="'$(QT_SKIP_REGISTER)' != 'true'">cd $(ProjectDir)
 call Register.bat $(Configuration)</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
     <PostBuildEvent>
-      <Command>cd $(ProjectDir)
+      <Command Condition="'$(QT_SKIP_REGISTER)' != 'true'">cd $(ProjectDir)
 call Register.bat $(Configuration)</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <PostBuildEvent>
-      <Command>cd $(ProjectDir)
+      <Command Condition="'$(QT_SKIP_REGISTER)' != 'true'">cd $(ProjectDir)
 call Register.bat $(Configuration)</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>

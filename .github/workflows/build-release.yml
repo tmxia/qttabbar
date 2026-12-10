@@ -97,54 +97,18 @@ jobs:
           foreach ($p in $targets) { if (Test-Path $p) { Write-Host "found $p"; $found = $true } }
           if (-not $found) { throw 'WiX 3.x MSBuild targets not found' }
 
-      - name: Resolve version
-        id: ver
-        shell: pwsh
-        run: |
-          if ('${{ github.ref_type }}' -eq 'tag') {
-            $v = '${{ github.ref_name }}' -replace '^v', ''
-          } elseif ('${{ github.event.inputs.version }}') {
-            $v = '${{ github.event.inputs.version }}'
-          } else {
-            $v = $env:DEFAULT_VERSION
-          }
-          "version=$v" >> $env:GITHUB_OUTPUT
-          "Building QTTabBar $v"
-
-      - name: Diagnose COM references
-        continue-on-error: true
-        shell: pwsh
-        run: |
-          $guid = '{3050F1C5-98B5-11CF-BB82-00AA00BDCE0B}'
-          foreach ($root in @('HKLM:\SOFTWARE\Classes\TypeLib', 'HKLM:\SOFTWARE\WOW6432Node\Classes\TypeLib')) {
-            $p = Join-Path $root "$guid\4.0"
-            if (Test-Path $p) { Write-Host "FOUND $p -> $((Get-ItemProperty $p).'(default)')" } else { Write-Host "MISSING $p" }
-          }
-          Get-ChildItem C:\Windows\assembly\GAC_MSIL -Filter 'Microsoft.MSHTML*' -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "PIA $($_.Name)" }
-          $tlbimp = Get-ChildItem 'C:\Program Files (x86)\Microsoft SDKs\Windows' -Recurse -Filter tlbimp.exe -ErrorAction SilentlyContinue | Select-Object -First 1
-          Write-Host "tlbimp=$($tlbimp.FullName)"
-          if ($tlbimp) {
-            & $tlbimp.FullName 'C:\Windows\System32\mshtml.tlb' /out:"$env:RUNNER_TEMP\Interop.MSHTML.dll" /silent 2>&1 | Select-Object -Last 8
-            Write-Host "tlbimp exit=$LASTEXITCODE, out=$(Test-Path "$env:RUNNER_TEMP\Interop.MSHTML.dll")"
-          }
-
       - name: Build
         shell: pwsh
         run: |
-          $targets = @(
-            'BandObjectLib','QTPluginLib','libMinHook','QTHookLib','QTTabBar','InstallerHelper',
-            'CreateNewItem','QTClock','QTFileTools','QTFolderButton','ViewModeButton','QTWindowManager',
-            'SamplePlugin','ShowStatusBar','MigemoLoader','Memo','QTQuick','TurnOffRepeat','ActivateByMouseHover',
-            'Installer'
-          ) | ForEach-Object { "$($_):Rebuild" }
           $msbuildArgs = @(
             $env:SOLUTION,
-            "/t:$($targets -join ';')",
+            '/t:Rebuild',
             '/m', '/v:m',
             '/p:Configuration=Release',
             '/p:Platform=Any CPU',
             '/p:PlatformToolset=v143',
-            '/p:WindowsTargetPlatformVersion=10.0'
+            '/p:WindowsTargetPlatformVersion=10.0',
+            '/p:QT_SKIP_REGISTER=true'
           )
           & msbuild @msbuildArgs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
