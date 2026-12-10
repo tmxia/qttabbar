@@ -112,7 +112,7 @@ jobs:
       # 只保留本次运行记录，清理同一工作流的其它历史运行
       - name: Clean up old workflow runs
         if: always()
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             const { owner, repo } = context.repo;
