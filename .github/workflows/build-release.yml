@@ -28,6 +28,14 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Enable .NET Framework 3.5 runtime
+        shell: pwsh
+        run: |
+          dism /online /enable-feature /featurename:NetFx3 /all /norestart
+          Write-Host "exit=$LASTEXITCODE"
+          Write-Host "WindowsBase(3.5) : $(Test-Path 'C:\Windows\Microsoft.NET\Framework\v3.5\WindowsBase.dll')"
+          Get-ChildItem 'C:\Windows\assembly\GAC_MSIL\WindowsBase' -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "GAC $($_.Name)" }
+
       - name: Install .NET 3.5 reference assemblies
         shell: pwsh
         run: |
