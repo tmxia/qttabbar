@@ -7,6 +7,10 @@ on:
         description: '固定版本号（默认 1.5.5.4）'
         required: false
         default: '1.5.5.4'
+      publish:
+        description: '是否创建 Release（true/false）'
+        required: false
+        default: 'true'
   push:
     tags:
       - 'v*'
@@ -165,6 +169,7 @@ jobs:
           if-no-files-found: error
 
       - name: Publish release
+        if: github.event.inputs.publish != 'false'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.ver.outputs.version }}
