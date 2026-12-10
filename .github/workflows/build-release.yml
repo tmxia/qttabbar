@@ -132,7 +132,7 @@ jobs:
         shell: pwsh
         run: |
           $targets = @(
-            'BandObjectLib','QTPluginLib','libMinHook','QTHookLib','QTTabBar','InstallerHelper','SetHome',
+            'BandObjectLib','QTPluginLib','libMinHook','QTHookLib','QTTabBar','InstallerHelper',
             'CreateNewItem','QTClock','QTFileTools','QTFolderButton','ViewModeButton','QTWindowManager',
             'SamplePlugin','ShowStatusBar','MigemoLoader','Memo','QTQuick','TurnOffRepeat','ActivateByMouseHover',
             'Installer'
@@ -147,6 +147,10 @@ jobs:
             '/p:WindowsTargetPlatformVersion=10.0'
           )
           & msbuild @msbuildArgs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          # SetHome 在 Release|Any CPU 下没有 Build.0 映射，单独按 x86 构建
+          & msbuild 'SetHome\SetHome.csproj' /t:Rebuild /v:m /p:Configuration=Release /p:Platform=x86
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Collect artifacts
