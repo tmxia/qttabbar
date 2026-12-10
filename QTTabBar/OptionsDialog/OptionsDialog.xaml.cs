@@ -1,4 +1,4 @@
-﻿//    This file is part of QTTabBar, a shell extension for Microsoft
+//    This file is part of QTTabBar, a shell extension for Microsoft
 //    Windows Explorer.
 //    Copyright (C) 2007-2021  Quizo, Paul Accisano
 //
@@ -139,6 +139,20 @@ namespace QTTabBarLib {
                     }
                 };
                 instance.Show();
+
+                // A window created on a background thread from inside explorer.exe is not
+                // given the foreground by Windows, so opening options from the folder
+                // background menu looked like "nothing happened" (window sat behind the
+                // Explorer window). Force it up once right after the first Show.
+                try {
+                    instance.Activate();
+                    instance.Topmost = true;
+                    instance.Topmost = false;
+                    instance.Focus();
+                }
+                catch (Exception ex) {
+                    QTUtility2.MakeErrorLog(ex, "OptionsDialog bring-to-front");
+                }
 
                 if (instance.lstCategories != null && instance.WorkingConfig != null) {
                     instance.lstCategories.SelectedIndex = instance.WorkingConfig.desktop.lstSelectedIndex;

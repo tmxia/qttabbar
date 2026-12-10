@@ -69,12 +69,27 @@ namespace QTTabBarLib {
         public int InvokeCommand(ref CMINVOKECOMMANDINFO pici) {
             long verb = pici.lpVerb.ToInt64();
             if((verb >> 16) != 0) return unchecked((int)0x80070057); // E_INVALIDARG: string verbs unsupported.
-            // Normally the toolbar band triggers this on load. Without a band (e.g.
-            // Explorer never hosts the toolbar), InstanceManager/Config/etc. are
-            // never set up, so force it before doing anything else below.
-            System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(QTUtility).TypeHandle);
-            if((uint)verb == CMD_OPTIONS) {
-                OptionsDialog.Open();
+            // Never let an exception disappear into the shell: a throwing InvokeCommand is
+            // silently ignored by Explorer, which looks exactly like "the menu item does
+            // nothing". Log it and surface it to the user instead.
+            try {
+                // Normally the toolbar band triggers this on load. Without a band (e.g.
+                // Explorer never hosts the toolbar), InstanceManager/Config/etc. are
+                // never set up, so force it before doing anything else below.
+                System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(QTUtility).TypeHandle);
+                if((uint)verb == CMD_OPTIONS) {
+                    OptionsDialog.Open();
+                }
+            }
+            catch(Exception ex) {
+                QTUtility2.MakeErrorLog(ex, "ContextMenuOptions.InvokeCommand");
+                try {
+                    System.Windows.Forms.MessageBox.Show(
+                        "QTTabBar options failed to open:\n\n" + ex + "\n\nDetails: %APPDATA%\\QTTabBar\\QTTabBarException.log",
+                        "QTTabBar", System.Windows.Forms.MessageBoxButtons.OK, System.Windows.Forms.MessageBoxIcon.Error);
+                }
+                catch {
+                }
             }
             return 0;
         }

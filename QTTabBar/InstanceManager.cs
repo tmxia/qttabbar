@@ -814,7 +814,21 @@ namespace QTTabBarLib {
                 }
             }
             else {
-                service.ExecuteOnServerProcess(DelToByte(action), doAsync);                
+                // A stale/absent pipe endpoint makes the remote call throw; running the
+                // action locally is always better than dropping it (that showed up as a
+                // context-menu item that did nothing at all).
+                try {
+                    service.ExecuteOnServerProcess(DelToByte(action), doAsync);
+                }
+                catch(Exception ex) {
+                    QTUtility2.MakeErrorLog(ex, "ExecuteOnServerProcess: remote call failed, running locally");
+                    try {
+                        action();
+                    }
+                    catch(Exception inner) {
+                        QTUtility2.MakeErrorLog(inner);
+                    }
+                }
             }
         }
 

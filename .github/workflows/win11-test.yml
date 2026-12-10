@@ -1,0 +1,149 @@
+name: win11-test
+
+# 真机（Windows 11 客户端）冒烟测试。
+# GitHub 托管的 windows-2022 / windows-2025 都是 Server SKU，没有资源管理器的桌面与
+# 工具栏，无法验证“右键能不能开出选项窗口”这类交互。所以这个工作流跑在自托管 runner 上。
+#
+# 一次性准备（在要用的 Win11 机器上，用管理员 PowerShell）：
+#   1. 下载 runner：https://github.com/actions/runner/releases（win-x64）
+#   2. ./config.cmd --url https://github.com/tmxia/qttabbar --token <仓库 Runner token>
+#      交互里自定义标签时填：win11
+#   3. ./run.cmd（或 install.cmd 注册为服务）
+#
+# 之后：Actions → win11-test → Run workflow，填要验证的版本号即可。
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '要验证的版本号（对应 Release 里的 v<版本>）'
+        required: true
+        default: '1.6.5'
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: [self-hosted, windows, x64, win11]
+    timeout-minutes: 30
+
+    steps:
+      - name: 显示环境
+        shell: pwsh
+        run: |
+          $os = Get-CimInstance Win32_OperatingSystem
+          Write-Host ("{0} Build {1}.{2} ({3})" -f $os.Caption, $os.Version.Split('.')[2], (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion').UBR, $os.OSArchitecture)
+          if ($os.Caption -like '*Server*') { throw '这是 Server SKU，不是客户端 Windows，测试无意义' }
+
+      - name: 下载 Release 安装包
+        shell: pwsh
+        run: |
+          $v = '${{ github.event.inputs.version }}'
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          $url = "https://github.com/tmxia/qttabbar/releases/download/v$v/QTTabBar-$v-Setup-zh-CN.msi"
+          Invoke-WebRequest -Uri $url -OutFile "dist\QTTabBar-$v-Setup-zh-CN.msi"
+          Get-ChildItem dist | ForEach-Object { Write-Host "$($_.Name) $($_.Length) 字节" }
+
+      - name: 静默安装
+        shell: pwsh
+        run: |
+          $msi = (Get-ChildItem dist\*.msi)[0].FullName
+          $log = "$PWD\install.log"
+          $p = Start-Process msiexec.exe -ArgumentList "/i `"$msi`" /qn /norestart /l*v `"$log`"" -Wait -PassThru
+          Write-Host "msiexec exit=$($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { Get-Content $log -Tail 40; throw "安装失败，exit=$($p.ExitCode)" }
+
+      - name: 检查注册与文件
+        shell: pwsh
+        run: |
+          $fail = @()
+          $tb = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Internet Explorer\Toolbar' -ErrorAction SilentlyContinue)
+          if (-not $tb) { $fail += 'Toolbar 键不存在' }
+
+          $clsids = @{
+            'QTTabBar'           = '{D2BF470E-ED1C-487F-A333-2BD8835EB6CE}'
+            'AutoLoader'         = '{D2BF470E-ED1C-487F-A777-2BD8835EB6CE}'
+            'ContextMenuOptions' = '{B3FFB6A3-3BC5-4D2F-8C49-6432D7174A3E}'
+          }
+          foreach ($n in $clsids.Keys) {
+            $p = "HKLM:\SOFTWARE\Classes\CLSID\$($clsids[$n])\InprocServer32"
+            $v = Get-ItemProperty $p -ErrorAction SilentlyContinue
+            if (-not $v) { $fail += "$n 未注册"; continue }
+            if ($v.RuntimeVersion -ne 'v4.0.30319') { $fail += "$n CLR=$($v.RuntimeVersion)（应为 v4.0.30319）" }
+            Write-Host "$n : Assembly=$($v.Assembly) CLR=$($v.RuntimeVersion)"
+          }
+
+          $cm = (Get-ItemProperty 'HKLM:\SOFTWARE\Classes\Directory\Background\shellex\ContextMenuHandlers\QTTabBar' -ErrorAction SilentlyContinue)
+          if (-not $cm) { $fail += '文件夹右键菜单处理器未注册' } else { Write-Host "右键菜单处理器: $($cm.'(default)')" }
+
+          $gac = "$env:WINDIR\Microsoft.NET\assembly\GAC_MSIL"
+          foreach ($n in 'QTTabBar','QTPluginLib','BandObjectLib') {
+            if (-not (Test-Path (Join-Path $gac $n))) { $fail += "$n 不在 GAC" }
+          }
+
+          if ($fail.Count) { $fail | ForEach-Object { Write-Host "FAIL: $_" -ForegroundColor Red }; throw "$($fail.Count) 项检查失败" }
+          Write-Host '注册与文件检查全部通过' -ForegroundColor Green
+
+      - name: 打开选项窗口（关键一步）
+        shell: pwsh
+        run: |
+          # 走和右键菜单完全相同的代码路径：QTTabBarLib.OptionsDialog.Open()
+          $logPath = Join-Path $env:APPDATA 'QTTabBar\QTTabBarException.log'
+          if (Test-Path $logPath) { Remove-Item $logPath -Force }
+
+          $av = '${{ github.event.inputs.version }}'
+          if ($av -notmatch '^\d+\.\d+\.\d+\.\d+$') { $av = "$av.0" }
+          $asm = [Reflection.Assembly]::Load("QTTabBar, Version=$av, Culture=neutral, PublicKeyToken=973461f1cd23d8eb")
+          if (-not $asm) { throw 'GAC 里的 QTTabBar 程序集加载失败' }
+          Write-Host "loaded: $($asm.FullName)"
+
+          $t = $asm.GetType('QTTabBarLib.OptionsDialog')
+          if (-not $t) { throw '找不到 QTTabBarLib.OptionsDialog' }
+          $m = $t.GetMethod('Open', [Reflection.BindingFlags]'Static,Public,NonPublic')
+          $err = $null
+          try { $m.Invoke($null, @()) } catch { $err = $_.Exception }
+
+          Start-Sleep -Seconds 6
+          $dlg = Get-Process | Where-Object { $_.MainWindowTitle -and $_.ProcessName -eq 'explorer' -and $_.MainWindowTitle -notlike '*\*' }
+          $found = Get-Process | Where-Object { $_.MainWindowTitle -like '*QTTabBar*' -or $_.MainWindowTitle -like '*选项卡*' -or $_.MainWindowTitle -like '*Options*' }
+
+          if ($err) { Write-Host "调用抛错: $($err.Message)" -ForegroundColor Red }
+          if ($found) { $found | ForEach-Object { Write-Host "窗口出现: $($_.ProcessName) / $($_.MainWindowTitle)" -ForegroundColor Green } }
+          else { Write-Warning '没有检测到选项窗口' }
+
+          if (Test-Path $logPath) {
+            Write-Host '=== QTTabBarException.log ===' -ForegroundColor Yellow
+            Get-Content $logPath -Tail 80
+          } else {
+            Write-Host '没有异常日志（说明没有抛异常，问题更可能是窗口没到前台）' -ForegroundColor Green
+          }
+
+      - name: 重启资源管理器并抓日志
+        if: always()
+        shell: pwsh
+        run: |
+          Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
+          Start-Sleep -Seconds 3
+          if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer }
+          $logPath = Join-Path $env:APPDATA 'QTTabBar\QTTabBarException.log'
+          if (Test-Path $logPath) { Copy-Item $logPath "$PWD\QTTabBarException.log" -Force }
+
+      - name: 上传日志
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: win11-logs-${{ github.event.inputs.version }}
+          path: |
+            *.log
+          if-no-files-found: warn
+
+      - name: 卸载
+        if: always()
+        shell: pwsh
+        run: |
+          $msi = (Get-ChildItem dist\*.msi -ErrorAction SilentlyContinue | Select-Object -First 1)
+          if ($msi) {
+            $p = Start-Process msiexec.exe -ArgumentList "/x `"$($msi.FullName)`" /qn /norestart" -Wait -PassThru
+            Write-Host "卸载 exit=$($p.ExitCode)"
+          }
