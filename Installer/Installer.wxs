@@ -89,6 +89,11 @@ Language="1033"
                             <netfx:NativeImage Id="ngen_QTPluginLib.dll" Priority="0" Platform="all" />
                         </File>
                     </Component>
+                    <Component Id="InteropMSHTML" Guid="27af1a85-9a0b-4c79-bdeb-d73fd4bd9574" Win64="yes" DisableRegistryReflection="yes">
+                        <File Id="f_interop_mshtml" Assembly=".net" KeyPath="yes" Name="Interop.MSHTML.dll" Source="..\QTTabBar\bin\Release\Interop.MSHTML.dll">
+                            <netfx:NativeImage Id="ngen_Interop.MSHTML.dll" Priority="0" Platform="all" />
+                        </File>
+                    </Component>
                     <Component Id="QTTabBar" Guid="27af1a85-9a04-4c79-bdeb-d73fd4bd9574"  Win64="yes" DisableRegistryReflection="yes">
                         <File Id="f4" Assembly=".net" KeyPath="yes" Name="QTTabBar.dll" Source="..\QTTabBar\bin\Release\QTTabBar.dll">
                             <netfx:NativeImage Id="ngen_QTTabBar.dll" Priority="0" Platform="all" />
