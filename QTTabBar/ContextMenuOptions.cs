@@ -17,6 +17,7 @@
 
 using System;
 using System.Runtime.InteropServices;
+using System.Threading;
 using Microsoft.Win32;
 using QTTabBarLib.Interop;
 using SHDocVw;
@@ -72,11 +73,12 @@ namespace QTTabBarLib {
             if((uint)verb != CMD_OPTIONS) return 0;
 
             // This runs on Explorer's own UI thread, the one that owns the context menu.
-            // Anything slow or modal here freezes the whole shell (a desktop right-click
-            // hung the taskbar with a message box shown from this thread). So: hand the
-            // work to a background thread, return immediately, and never surface UI from
-            // the shell thread - failures go to the log only.
-            System.Threading.Tasks.Task.Run(() => {
+            // Anything slow or modal here freezes the whole shell - a desktop right-click
+            // hung the taskbar when this path showed a message box from that thread. Hand
+            // the work to a private STA thread (same apartment the shell thread uses, so
+            // COM/UI init behave identically), return at once, and never surface UI from
+            // the shell thread: failures go to the log only.
+            Thread worker = new Thread(() => {
                 try {
                     // Normally the toolbar band triggers this on load. Without a band (e.g.
                     // Explorer never hosts the toolbar), InstanceManager/Config/etc. are
@@ -88,6 +90,9 @@ namespace QTTabBarLib {
                     QTUtility2.MakeErrorLog(ex, "ContextMenuOptions.InvokeCommand");
                 }
             });
+            worker.IsBackground = true;
+            worker.SetApartmentState(ApartmentState.STA);
+            worker.Start();
             return 0;
         }
 
