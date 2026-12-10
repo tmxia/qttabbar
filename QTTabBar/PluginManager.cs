@@ -209,7 +209,7 @@ StackTrace ---
             .Where(asm => asm != null);
             if (pluginAssemblies != null && pluginAssemblies.Count() > 0 )
             {
-                List<PluginAssembly> asmsToRefresh = RemoveNullAssemblies(pluginAssemblies);
+                List<PluginAssembly> asmsToRefresh = PluginAssemblyList.RemoveNulls(pluginAssemblies);
                 // Uninstall the currently installed Assemblies that aren't in the new list
                 foreach(PluginAssembly asm in PluginAssemblies.Except(asmsToRefresh).ToList()) {
                     UninstallPluginAssembly(asm);
@@ -234,14 +234,6 @@ StackTrace ---
                 }
                 InstanceManager.LocalTabBroadcast(tabbar => tabbar.pluginServer.RefreshPlugins());
             }
-        }
-
-        // LoadAssembly reports unusable assemblies by returning null. Callers must drop
-        // those entries: a null in this list is dereferenced further down and used to tear
-        // down the whole options dialog thread.
-        internal static List<PluginAssembly> RemoveNullAssemblies(IEnumerable<PluginAssembly> source) {
-            if(source == null) return new List<PluginAssembly>();
-            return source.Where(asm => asm != null).ToList();
         }
 
         public static void SavePluginAssemblyPaths(List<string> paths) {
@@ -575,6 +567,17 @@ StackTrace ---
         public PluginKey(string pluginID, int[] keys) {
             PluginID = pluginID;
             Keys = keys;
+        }
+    }
+
+    // LoadAssembly reports unusable assemblies by returning null. Every consumer must drop
+    // those entries: one null used to reach "asm.PluginInformations" inside RefreshPlugins,
+    // threw a NullReferenceException on the options dialog thread and the dialog was torn
+    // down before it could show. Public so the unit tests can pin this behaviour down.
+    public static class PluginAssemblyList {
+        public static List<PluginAssembly> RemoveNulls(IEnumerable<PluginAssembly> source) {
+            if(source == null) return new List<PluginAssembly>();
+            return source.Where(asm => asm != null).ToList();
         }
     }
 }

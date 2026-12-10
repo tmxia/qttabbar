@@ -11,13 +11,13 @@ namespace QTTabBar.Tests {
         [TestMethod]
         public void RemoveNullAssemblies_DropsNullEntries() {
             var source = new List<PluginAssembly> { null, null };
-            Assert.AreEqual(0, PluginManager.RemoveNullAssemblies(source).Count);
+            Assert.AreEqual(0, PluginAssemblyList.RemoveNulls(source).Count);
         }
 
         [TestMethod]
         public void RemoveNullAssemblies_KeepsLoadedAssemblies() {
             var source = new List<PluginAssembly> { null };
-            List<PluginAssembly> result = PluginManager.RemoveNullAssemblies(source);
+            List<PluginAssembly> result = PluginAssemblyList.RemoveNulls(source);
             Assert.IsNotNull(result);
             foreach(PluginAssembly pa in result) {
                 Assert.IsNotNull(pa);
@@ -26,7 +26,7 @@ namespace QTTabBar.Tests {
 
         [TestMethod]
         public void RemoveNullAssemblies_NullSourceYieldsEmptyList() {
-            Assert.AreEqual(0, PluginManager.RemoveNullAssemblies(null).Count);
+            Assert.AreEqual(0, PluginAssemblyList.RemoveNulls(null).Count);
         }
     }
 }
