@@ -69,8 +69,14 @@ jobs:
       - name: Run unit tests
         shell: pwsh
         run: |
-          dotnet test 'QTTabBar.Tests\QTTabBar.Tests.csproj' --configuration Release --logger "console;verbosity=normal"
-          if ($LASTEXITCODE -ne 0) { throw "单元测试失败，停止出包" }
+          # 测试工程是 SDK 风格 net48，但它引用的 QTTabBar.csproj 是老式 WPF 工程，
+          # 必须用 VS 的 msbuild 编译（dotnet SDK 里没有 Microsoft.WinFX.targets），再用 vstest 跑。
+          dotnet restore 'QTTabBar.Tests\QTTabBar.Tests.csproj'
+          if ($LASTEXITCODE -ne 0) { throw 'restore 失败' }
+          msbuild 'QTTabBar.Tests\QTTabBar.Tests.csproj' /t:Build /v:m /p:Configuration=Release "/p:SolutionDir=$PWD\"
+          if ($LASTEXITCODE -ne 0) { throw '测试工程编译失败' }
+          dotnet vstest 'QTTabBar.Tests\bin\Release\net48\QTTabBar.Tests.dll' --logger:console
+          if ($LASTEXITCODE -ne 0) { throw '单元测试失败，停止出包' }
 
       - name: Build payloads
         shell: pwsh
