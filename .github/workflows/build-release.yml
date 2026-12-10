@@ -77,8 +77,7 @@ jobs:
           }
           $wb = [System.Reflection.Assembly]::LoadFile((Join-Path $base 'WindowsBase.dll'))
           Write-Host "ISealable present: $($null -ne $wb.GetType('System.Windows.ISealable'))"
-          $pc = [System.Reflection.Assembly]::LoadFile((Join-Path $base 'PresentationCore.dll'))
-          Write-Host "IAddChildInternal present: $($null -ne $pc.GetType('System.Windows.Markup.IAddChildInternal')), ver=$($pc.GetName().Version)"
+          Write-Host "PresentationCore: $((Get-Item (Join-Path $base 'PresentationCore.dll')).VersionInfo.FileVersion)"
 
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v2
