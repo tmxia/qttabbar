@@ -9,7 +9,10 @@
 param(
     [Parameter(Mandatory = $true)]
     [ValidatePattern('^\d+\.\d+\.\d+(\.\d+)?$')]
-    [string]$Version
+    [string]$Version,
+
+    # 只编译载荷并写入版本号，跳过 MSI / Bootstrapper（由 CI 用 Installer.wixproj 按语言出包）
+    [switch]$SkipPackage
 )
 
 $ErrorActionPreference = "Stop"
@@ -95,6 +98,11 @@ foreach ($plat in @('Win32', 'x64')) {
     if ($LASTEXITCODE -ne 0) { throw "libMinHook $plat build failed" }
     & $msbuild "$root\QTHookLib\QTHookLib.vcxproj" /p:Configuration=Release /p:Platform=$plat $vcProps /nologo /v:minimal
     if ($LASTEXITCODE -ne 0) { throw "QTHookLib $plat build failed" }
+}
+
+if ($SkipPackage) {
+    Write-Host "SkipPackage: 只编译载荷，MSI 交由 Installer.wixproj 生成"
+    exit 0
 }
 
 # --- 3. Build the MSI ---------------------------------------------------
