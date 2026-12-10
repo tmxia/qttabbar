@@ -103,6 +103,20 @@ jobs:
           foreach ($p in $targets) { if (Test-Path $p) { Write-Host "found $p"; $found = $true } }
           if (-not $found) { throw 'WiX 3.x MSBuild targets not found' }
 
+      - name: Resolve version
+        id: ver
+        shell: pwsh
+        run: |
+          if ('${{ github.ref_type }}' -eq 'tag') {
+            $v = '${{ github.ref_name }}' -replace '^v', ''
+          } elseif ('${{ github.event.inputs.version }}') {
+            $v = '${{ github.event.inputs.version }}'
+          } else {
+            $v = $env:DEFAULT_VERSION
+          }
+          "version=$v" >> $env:GITHUB_OUTPUT
+          Write-Host "Building QTTabBar $v"
+
       - name: Build SetHome (x86)
         shell: pwsh
         run: |
