@@ -1,0 +1,109 @@
+name: build-release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '固定版本号（默认 1.5.5.4）'
+        required: false
+        default: '1.5.5.4'
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+env:
+  SOLUTION: 'QTTabBar Rebirth.sln'
+  DEFAULT_VERSION: '1.5.5.4'
+
+jobs:
+  build:
+    runs-on: windows-2022
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Enable .NET Framework 3.5
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          dism /online /enable-feature /featurename:NetFx3 /all /norestart
+          Get-ChildItem 'C:\Program Files (x86)\Reference Assemblies\Microsoft\Framework\.NETFramework' -ErrorAction SilentlyContinue
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Install WiX Toolset 3.x
+        shell: pwsh
+        run: |
+          choco install wixtoolset --version=3.14.1 -y --no-progress
+          Get-ChildItem 'C:\Program Files (x86)\MSBuild\Microsoft\WiX' -Recurse -Filter 'Wix.targets' -ErrorAction SilentlyContinue
+
+      - name: Resolve version
+        id: ver
+        shell: pwsh
+        run: |
+          if ('${{ github.ref_type }}' -eq 'tag') {
+            $v = '${{ github.ref_name }}' -replace '^v', ''
+          } elseif ('${{ github.event.inputs.version }}') {
+            $v = '${{ github.event.inputs.version }}'
+          } else {
+            $v = $env:DEFAULT_VERSION
+          }
+          "version=$v" >> $env:GITHUB_OUTPUT
+          "Building QTTabBar $v"
+
+      - name: Build
+        shell: pwsh
+        run: |
+          $targets = @(
+            'BandObjectLib','QTPluginLib','libMinHook','QTHookLib','QTTabBar','InstallerHelper','SetHome',
+            'CreateNewItem','QTClock','QTFileTools','QTFolderButton','ViewModeButton','QTWindowManager',
+            'SamplePlugin','ShowStatusBar','MigemoLoader','Memo','QTQuick','TurnOffRepeat','ActivateByMouseHover',
+            'Installer'
+          ) | ForEach-Object { "$($_):Rebuild" }
+          $msbuildArgs = @(
+            $env:SOLUTION,
+            "/t:$($targets -join ';')",
+            '/m', '/v:m',
+            '/p:Configuration=Release',
+            '/p:Platform=Any CPU',
+            '/p:PlatformToolset=v143',
+            '/p:WindowsTargetPlatformVersion=10.0'
+          )
+          & msbuild @msbuildArgs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Collect artifacts
+        shell: pwsh
+        run: |
+          $v = '${{ steps.ver.outputs.version }}'
+          New-Item -ItemType Directory -Force -Path out | Out-Null
+          Get-ChildItem 'Installer\bin\Release' -Recurse -Filter *.msi | ForEach-Object {
+            $culture = $_.Directory.Name
+            Copy-Item $_.FullName "out\QTTabBar-$v-Setup-$culture.msi"
+          }
+          if (-not (Get-ChildItem out -Filter *.msi)) { throw 'no MSI produced' }
+          Get-ChildItem out
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: qttabbar-msi-${{ steps.ver.outputs.version }}
+          path: out/*.msi
+          if-no-files-found: error
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.ver.outputs.version }}
+          name: QTTabBar v${{ steps.ver.outputs.version }}
+          files: out/*.msi
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          token: ${{ secrets.GITHUB_TOKEN }}
