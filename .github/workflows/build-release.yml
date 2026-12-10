@@ -71,6 +71,23 @@ jobs:
           "version=$v" >> $env:GITHUB_OUTPUT
           "Building QTTabBar $v"
 
+      - name: Diagnose COM references
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $guid = '{3050F1C5-98B5-11CF-BB82-00AA00BDCE0B}'
+          foreach ($root in @('HKLM:\SOFTWARE\Classes\TypeLib', 'HKLM:\SOFTWARE\WOW6432Node\Classes\TypeLib')) {
+            $p = Join-Path $root "$guid\4.0"
+            if (Test-Path $p) { Write-Host "FOUND $p -> $((Get-ItemProperty $p).'(default)')" } else { Write-Host "MISSING $p" }
+          }
+          Get-ChildItem C:\Windows\assembly\GAC_MSIL -Filter 'Microsoft.MSHTML*' -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "PIA $($_.Name)" }
+          $tlbimp = Get-ChildItem 'C:\Program Files (x86)\Microsoft SDKs\Windows' -Recurse -Filter tlbimp.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+          Write-Host "tlbimp=$($tlbimp.FullName)"
+          if ($tlbimp) {
+            & $tlbimp.FullName 'C:\Windows\System32\mshtml.tlb' /out:"$env:RUNNER_TEMP\Interop.MSHTML.dll" /silent 2>&1 | Select-Object -Last 8
+            Write-Host "tlbimp exit=$LASTEXITCODE, out=$(Test-Path "$env:RUNNER_TEMP\Interop.MSHTML.dll")"
+          }
+
       - name: Build
         shell: pwsh
         run: |
