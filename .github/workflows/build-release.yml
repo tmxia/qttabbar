@@ -51,6 +51,31 @@ jobs:
           (Get-ChildItem $base -Filter *.dll | Measure-Object).Count
           Write-Host "mshtml.tlb: $(Test-Path C:\Windows\System32\mshtml.tlb), syswow64: $(Test-Path C:\Windows\SysWOW64\mshtml.tlb)"
 
+      # NuGet 版 net35 参考程序集裁剪掉了 WPF 的内部类型（System.Windows.ISealable），
+      # XAML 编译会报 MC1000，这里用 GAC 里的真实 3.0 程序集覆盖 WPF 部分。
+      - name: Patch WPF reference assemblies from GAC
+        shell: pwsh
+        run: |
+          $base = 'C:\Program Files (x86)\Reference Assemblies\Microsoft\Framework\.NETFramework\v3.5'
+          $names = @('WindowsBase','PresentationCore','PresentationFramework','PresentationFramework.Aero',
+                     'PresentationFramework.Classic','PresentationFramework.Luna','PresentationFramework.Royale',
+                     'ReachFramework','System.Printing','UIAutomationProvider','UIAutomationTypes',
+                     'WindowsFormsIntegration','System.Windows.Presentation')
+          foreach ($n in $names) {
+            $dll = Get-ChildItem "C:\Windows\assembly\GAC_MSIL\$n" -Recurse -Filter "$n.dll" -ErrorAction SilentlyContinue |
+                   Select-Object -First 1
+            if ($dll) {
+              Copy-Item $dll.FullName (Join-Path $base "$n.dll") -Force
+              Write-Host "copied $n <- $($dll.FullName)"
+            } else {
+              Write-Host "MISSING $n"
+            }
+          }
+          $a = [System.Reflection.Assembly]::LoadFile((Join-Path $base 'WindowsBase.dll'))
+          Write-Host "ISealable present: $($null -ne $a.GetType('System.Windows.ISealable'))"
+          $a = [System.Reflection.Assembly]::LoadFile((Join-Path $base 'PresentationFramework.dll'))
+          Write-Host "PresentationFramework: $($a.GetName().Version)"
+
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v2
 
