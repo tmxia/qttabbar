@@ -104,7 +104,7 @@ jobs:
           Get-ChildItem out | ForEach-Object { Write-Host "$($_.Name) $($_.Length)" }
 
       - name: Upload build artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: qttabbar-msi-${{ steps.ver.outputs.version }}
           path: out/*.msi
