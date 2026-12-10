@@ -17,6 +17,12 @@ on:
 
 permissions:
   contents: write
+  actions: write
+
+# 同一时间只保留一个构建，新触发会取消正在跑的旧运行
+concurrency:
+  group: build-release-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
   SOLUTION: 'QTTabBar Rebirth.sln'
@@ -97,6 +103,13 @@ jobs:
           foreach ($p in $targets) { if (Test-Path $p) { Write-Host "found $p"; $found = $true } }
           if (-not $found) { throw 'WiX 3.x MSBuild targets not found' }
 
+      - name: Build SetHome (x86)
+        shell: pwsh
+        run: |
+          # SetHome 在 Release|Any CPU 下没有 Build.0 映射，且 Installer 依赖它的输出，必须先单独构建
+          & msbuild 'SetHome\SetHome.csproj' /t:Rebuild /v:m /p:Configuration=Release /p:Platform=x86
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
       - name: Build
         shell: pwsh
         run: |
@@ -111,10 +124,6 @@ jobs:
             '/p:QT_SKIP_REGISTER=true'
           )
           & msbuild @msbuildArgs
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
-          # SetHome 在 Release|Any CPU 下没有 Build.0 映射，单独按 x86 构建
-          & msbuild 'SetHome\SetHome.csproj' /t:Rebuild /v:m /p:Configuration=Release /p:Platform=x86
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Collect artifacts
@@ -146,3 +155,28 @@ jobs:
           generate_release_notes: true
           fail_on_unmatched_files: true
           token: ${{ secrets.GITHUB_TOKEN }}
+
+      # 只保留本次运行记录，清理同一工作流的其它历史运行
+      - name: Clean up old workflow runs
+        if: always()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const workflow_id = 'build-release.yml';
+            const keep = context.runId;
+            const runs = await github.paginate(github.rest.actions.listWorkflowRuns,
+              { owner, repo, workflow_id, per_page: 100 });
+            for (const r of runs) {
+              if (r.id === keep) continue;
+              if (r.status !== 'completed') {
+                try { await github.rest.actions.cancelWorkflowRun({ owner, repo, run_id: r.id }); } catch (e) {}
+              }
+              try {
+                await github.rest.actions.deleteWorkflowRun({ owner, repo, run_id: r.id });
+                console.log('deleted run ' + r.id);
+              } catch (e) {
+                console.log('skip run ' + r.id + ': ' + e.message);
+              }
+            }
