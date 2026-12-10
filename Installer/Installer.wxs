@@ -56,7 +56,8 @@ Language="1033"
 
         <Upgrade Id="$(var.UpgradeCode)">
             <UpgradeVersion Minimum="$(var.ProductVersion)" IncludeMinimum="no" OnlyDetect="yes" Property="NEWPRODUCTFOUND" />
-            <UpgradeVersion Minimum="$(var.RTMProductVersion)" IncludeMinimum="yes" OnlyDetect="no" Maximum="$(var.ProductVersion)" IncludeMaximum="no" Property="UPGRADEFOUND" />
+            <!-- IncludeMaximum="yes": the released version stays pinned, so a rebuilt test package can carry the same ProductVersion. Without it the old product is never removed and Windows Installer keeps the existing files (identical file version), leaving the previous QTTabBar.dll in the GAC. -->
+            <UpgradeVersion Minimum="$(var.RTMProductVersion)" IncludeMinimum="yes" OnlyDetect="no" Maximum="$(var.ProductVersion)" IncludeMaximum="yes" Property="UPGRADEFOUND" />
         </Upgrade>
         <Property Id="NETFRAMEWORK48">
             <RegistrySearch Id="NetFx48FullSearch"
