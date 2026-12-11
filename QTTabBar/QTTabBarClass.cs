@@ -4825,6 +4825,39 @@ namespace QTTabBarLib {
             DumpMouseConfig();
         }
 
+        private static bool mouseCfgDumped;
+
+        /// <summary>
+        /// The user's actual mouse bindings, once per process. "My custom mouse actions do
+        /// nothing" cannot be answered without knowing which target/chord pairs are configured,
+        /// because each target is owned by a different code path.
+        /// </summary>
+        private void DumpMouseConfig() {
+            if(mouseCfgDumped) return;
+            mouseCfgDumped = true;
+            try {
+                DiagLog.Write("mousecfg", "global=" + FmtBindings(Config.Mouse.GlobalMouseActions));
+                DiagLog.Write("mousecfg", "margin=" + FmtBindings(Config.Mouse.MarginActions));
+                DiagLog.Write("mousecfg", "item=" + FmtBindings(Config.Mouse.ItemActions));
+                DiagLog.Write("mousecfg", "link=" + FmtBindings(Config.Mouse.LinkActions));
+                DiagLog.Write("mousecfg", "tab=" + FmtBindings(Config.Mouse.TabActions));
+                DiagLog.Write("mousecfg", "bar=" + FmtBindings(Config.Mouse.BarActions));
+            }
+            catch(Exception ex) {
+                DiagLog.Write("mousecfg", "dump failed: " + ex.Message);
+            }
+        }
+
+        private static string FmtBindings(System.Collections.Generic.Dictionary<MouseChord, BindAction> d) {
+            if(d == null || d.Count == 0) return "(empty)";
+            System.Text.StringBuilder sb = new System.Text.StringBuilder();
+            foreach(var kv in d) {
+                if(sb.Length > 0) sb.Append(", ");
+                sb.Append(kv.Key).Append('=').Append(kv.Value);
+            }
+            return sb.ToString();
+        }
+
         private static void InitializeStaticFields() {
             fInitialized = true;
             // Fix DPI issue, indiff
