@@ -443,9 +443,9 @@ namespace QTTabBarLib {
                 if((Owner.EnableCloseButton && !Owner.TabCloseButtonOnHover) && !Owner.TabCloseButtonOnAlt) {
                     num += 17f;
                 }
-                TitleTextSize = GetTextSize(titleText, graphics, true);
+                TitleTextSize = GetTextSize(titleText ?? string.Empty, graphics, true);
                 SubTitleTextSize = SizeF.Empty;
-                if(Comment.Length > 0) {
+                if(!string.IsNullOrEmpty(Comment)) {
                     SubTitleTextSize = GetTextSize("@ " + Comment, graphics, false);
                     num += SubTitleTextSize.Width + 3f;
                 }

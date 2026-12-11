@@ -89,6 +89,22 @@ namespace QTTabBarLib {
                         System.Diagnostics.Process.GetCurrentProcess().ProcessName,
                         location, asm.GetName().Version, stamp, fileTime,
                         Environment.Version, Environment.OSVersion));
+
+                // The GAC copy on disk can be newer than the code this process loaded:
+                // installing over a running Explorer replaces the file but not the running
+                // image, and every symptom then looks like "the fix did nothing". Say so
+                // explicitly instead of leaving the user to guess.
+                try {
+                    DateTime dllTime = File.GetLastWriteTime(location);
+                    DateTime started = System.Diagnostics.Process.GetCurrentProcess().StartTime;
+                    if(dllTime > started.AddSeconds(5)) {
+                        Write("banner", "STALE: dll on disk (" + dllTime.ToString("HH:mm:ss")
+                                + ") is newer than this explorer process (" + started.ToString("HH:mm:ss")
+                                + ") - restart Explorer (Task Manager > Windows Explorer > Restart) to load it");
+                    }
+                }
+                catch {
+                }
             }
             catch(Exception ex) {
                 Write("banner", "failed: " + ex.Message);
