@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+﻿<?xml version="1.0" encoding="UTF-8"?>
 <!--
     This file is part of QTTabBar, a shell extension for Microsoft Windows Explorer.
     Copyright (C) 2007-2021  Quizo, Paul Accisano
@@ -396,11 +396,15 @@ Language="1033"
       <InstallExecuteSequence>
         <!-- AppSearch must be done before RemoveExistingProducts and before FindRelatedProducts -->
         <AppSearch Sequence="1"></AppSearch>
-        <Custom Action="StopExplorerForUpgrade" Sequence="1401">1</Custom>
-        <Custom Action="WaitExplorerExit" Sequence="1402">1</Custom>
-        <RemoveExistingProducts Sequence="1403">PREVIOUSVERSIONSINSTALLED</RemoveExistingProducts>
-        <Custom Action="PurgeStalePluginDlls" Sequence="1501">NOT REMOVE</Custom>
-        <Custom Action="PurgeStaleGacCopies" Sequence="1502">1</Custom>
+        <!-- 这些是 in-script（Type 34）自定义动作，必须排在 InstallInitialize(1500)
+             之后、InstallFinalize 之前，否则 ICE77 直接报错。
+             顺序：停 explorer -> 等它退出 -> 清 GAC 旧程序集 -> 清安装目录旧插件 ->
+             卸掉旧产品 -> InstallFiles(4000) 全量写入。 -->
+        <Custom Action="StopExplorerForUpgrade" Sequence="1501">1</Custom>
+        <Custom Action="WaitExplorerExit" Sequence="1502">1</Custom>
+        <Custom Action="PurgeStaleGacCopies" Sequence="1503">NOT REMOVE</Custom>
+        <Custom Action="PurgeStalePluginDlls" Sequence="1504">NOT REMOVE</Custom>
+        <RemoveExistingProducts Sequence="1505">PREVIOUSVERSIONSINSTALLED</RemoveExistingProducts>
       </InstallExecuteSequence>
         
         <InstallUISequence>
