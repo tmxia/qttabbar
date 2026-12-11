@@ -5,15 +5,12 @@
 
 version: 2
 updates:
-  # 只扫测试工程：仓库根目录下全是 vs2010 时代的老式 WPF csproj，
-  # Dependabot 用 dotnet SDK 解析时会因为缺 Microsoft.WinFX.targets 直接失败，
-  # 每个 commit 都会挂一个红色 nuget 检查。QTTabBar.Tests 是唯一用 PackageReference 的工程。
-  - package-ecosystem: "nuget"
-    directory: "/QTTabBar.Tests"
-    schedule:
-      interval: "daily"
-      time: "01:51"  # 对应中国时区 15:00
-      timezone: "Asia/Shanghai"
+  # NuGet 依赖更新已关闭：仓库里的 csproj 全是 vs2010 时代的老式 WPF 工程，
+  # QTTabBar.Tests 又通过 ProjectReference 指向其中 QTTabBar.csproj，
+  # Dependabot 的 updater 用 dotnet SDK 评估时会因为缺 Microsoft.WinFX.targets
+  # 抛 MissingFileException，无论扫描根目录还是扫 QTTabBar.Tests 都失败。
+  # 这些失败会把每个 commit 的检查染红，所以只保留 GitHub Actions 的依赖更新，
+  # NuGet 包（MSTest / Test SDK）改为手动升级。
 
  # Maintain dependencies for GitHub Actions
   - package-ecosystem: "github-actions"
