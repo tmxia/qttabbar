@@ -7803,6 +7803,15 @@ namespace QTTabBarLib {
 
         protected void CancelFailedTabChanging(string newPath)
         {
+            // A tab with no path is not a user-visible failure: it is a tab that was never
+            // bound to a navigation targets, which is the normal state of every tab on
+            // Win11 24H2+ because Explorer's own tab owns navigation there. Closing or
+            // selecting one used to walk into the "Failed navigation" MessageBox below and
+            // pop a modal dialog in the middle of the shell. Do nothing instead.
+            if(string.IsNullOrEmpty(newPath)) {
+                DiagLog.Write("tab", "CancelFailedTabChanging with empty path, ignored");
+                return;
+            }
             if (!CloseTab(tabControl1.SelectedTab, true))
             {
                 if (tabControl1.TabCount == 1)
@@ -7936,6 +7945,12 @@ namespace QTTabBarLib {
                 }
                 if ((idlw == null) || !idlw.Available)
                 {
+                    // No IDL and no path: nothing to navigate to. Selecting such a tab is a
+                    // no-op rather than a failure - see CancelFailedTabChanging.
+                    if (string.IsNullOrEmpty(selectedTab.CurrentPath))
+                    {
+                        return;
+                    }
                     idlw = new IDLWrapper(selectedTab.CurrentPath);
                 }
                 using (idlw)
