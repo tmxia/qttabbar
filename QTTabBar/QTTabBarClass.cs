@@ -3159,6 +3159,21 @@ namespace QTTabBarLib {
                             CurrentTab.NavigatedTo(CurrentAddress, idl, hash, fAutoNavigating);
                         }
                     }
+                    // Win11 24H2+: the shell-view enumeration above is what normally fills
+                    // CurrentPath, and inside a self-hosted band it comes back unavailable, so
+                    // the tab stays a blank shell with no path. Everything downstream - tab
+                    // text, selection, closing, history - then treats the tab as a failed
+                    // navigation. The URL Explorer actually navigated to is authoritative, so
+                    // use it as the fallback.
+                    if(string.IsNullOrEmpty(CurrentTab.CurrentPath) && !string.IsNullOrEmpty(path)
+                            && !path.StartsWith("::")) {
+                        string fallback = path;
+                        if(fallback.StartsWith("file://", StringComparison.OrdinalIgnoreCase)) {
+                            try { fallback = new Uri(fallback).LocalPath; } catch { }
+                        }
+                        CurrentTab.CurrentPath = CurrentAddress = fallback;
+                        DiagLog.Write("tab", "tab path seeded from navigation: " + fallback);
+                    }
                     // Sync the tab's locked state
                     SyncTravelState();
                     if (QTUtility.IsXP) // XPϵͳ
