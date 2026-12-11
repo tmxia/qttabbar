@@ -46,7 +46,14 @@ namespace QTTabBarLib {
         [DllImport("user32.dll")]
         private static extern uint GetDpiForWindow(IntPtr hWnd);
 
-        /// <summary>Host window -> tracker, so a second attach on the same window is a no-op.</summary>
+        /// <summary>
+        /// Frame window -> tracker, so a second attach on the same Explorer window is a no-op.
+        /// Keyed by the frame, not by ShellTabWindowClass: Explorer recreates the tab window
+        /// (new HWND) far more often than it creates a new frame, and keying by host let every
+        /// re-attach build another band with its own copy of the three message hooks. Two bands
+        /// on the same window means duplicate hook chains, duplicated bind actions and mouse
+        /// messages landing on a window the user cannot see.
+        /// </summary>
         private static readonly Dictionary<IntPtr, BarHost> hosts = new Dictionary<IntPtr, BarHost>();
 
         /// <summary>
@@ -82,9 +89,17 @@ namespace QTTabBarLib {
                 DiagLog.Write("host", "no host window found under frame " + frame + ", giving up");
                 return;
             }
-            if (hosts.ContainsKey(host)) {
-                DiagLog.Write("host", "already hosted on " + host);
-                return;
+            BarHost existing;
+            if (hosts.TryGetValue(frame, out existing)) {
+                if (existing.Alive) {
+                    existing.Reparent(host);
+                    DiagLog.Write("host", "already hosted, re-layout on " + host);
+                    existing.Layout();
+                    return;
+                }
+                DiagLog.Write("host", "previous band for this frame is gone, rebuilding");
+                existing.Dispose();
+                hosts.Remove(frame);
             }
 
             QTTabBarClass bar = null;
@@ -102,7 +117,7 @@ namespace QTTabBarLib {
                 DiagLog.Write("host", "re-parented band " + bh + " -> host " + host + " (" + ClassOf(host) + ")");
 
                 BarHost tracker = new BarHost(bar, host, frame);
-                hosts[host] = tracker;
+                hosts[frame] = tracker;
                 tracker.Layout();
                 DiagLog.Write("host", "layout done: " + RectOf(bh) + " visible=" + PInvoke.IsWindowVisible(bh));
             }
@@ -170,7 +185,8 @@ namespace QTTabBarLib {
         /// </summary>
         private sealed class BarHost : NativeWindow {
             private readonly QTTabBarClass bar;
-            private readonly IntPtr host, frame;
+            private IntPtr host;
+            private readonly IntPtr frame;
             private IntPtr content;
             private bool contentLooked;
 
@@ -179,6 +195,43 @@ namespace QTTabBarLib {
                 this.host = host;
                 this.frame = frame;
                 AssignHandle(host);
+            }
+
+            internal bool Alive {
+                get {
+                    try {
+                        return bar != null && !bar.IsDisposed && bar.IsHandleCreated
+                                && PInvoke.IsWindow(bar.Handle);
+                    }
+                    catch { return false; }
+                }
+            }
+
+            /// <summary>Explorer recreated the tab window: move the band under the new one.</summary>
+            internal void Reparent(IntPtr newHost) {
+                try {
+                    if (newHost == IntPtr.Zero || newHost == host) return;
+                    if (!Alive) return;
+                    SetParent(bar.Handle, newHost);
+                    ReleaseHandle();
+                    host = newHost;
+                    AssignHandle(newHost);
+                    content = IntPtr.Zero;
+                    contentLooked = false;
+                    pushLogged = false;
+                    DiagLog.Write("host", "re-parented band " + bar.Handle + " -> new host " + newHost);
+                }
+                catch (Exception ex) {
+                    DiagLog.Write("host", "reparent failed: " + ex);
+                }
+            }
+
+            internal void Dispose() {
+                try {
+                    if (bar != null && !bar.IsDisposed) bar.Dispose();
+                }
+                catch { }
+                try { ReleaseHandle(); } catch { }
             }
 
             internal void Layout() {

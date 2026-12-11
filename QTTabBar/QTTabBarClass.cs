@@ -806,7 +806,10 @@ namespace QTTabBarLib {
             try {
                 // Diagnostics: prove the hook is actually firing and show which window the
                 // cursor is over. Capped so it never floods the log.
-                if(nCode >= 0 && mouseDiagCount < 40) {
+                int msgId = nCode >= 0 ? (int)wParam : -1;
+                bool interesting = msgId >= 0 && msgId != WM.MOUSEMOVE && msgId != WM.NCMOUSEMOVE
+                        && msgId != WM.NCLBUTTONUP && msgId != WM.NCHITTEST;
+                if(interesting && mouseDiagCount < 60) {
                     mouseDiagCount++;
                     try {
                         MOUSEHOOKSTRUCT mhs = (MOUSEHOOKSTRUCT)Marshal.PtrToStructure(lParam, typeof(MOUSEHOOKSTRUCT));
@@ -1788,13 +1791,12 @@ namespace QTTabBarLib {
         }
 
         private bool DoBindAction(BindAction action, bool fRepeat = false, QTabItem tab = null, IDLWrapper item = null) {
-            // Windows 11 has no rebar for the tab bar to dock into (see ContextMenuOptions/
-            // ExplorerSiteAdapter), so tabs and everything tab-related never render there.
-            // Only allow the two features that work without a visible tab bar: double-click
-            // to go up a level, and SubDirTip preview.
-            if(QTUtility.IsWin11 && action != BindAction.UpOneLevel && action != BindAction.ShowSDTSelected) {
-                return false;
-            }
+            // Win11 used to bail out here for every action except UpOneLevel/ShowSDTSelected,
+            // because the tab bar had no rebar to dock into and therefore never rendered.
+            // Win11Host now creates and parents the band itself, so the tab bar and its bound
+            // actions are live again: the blanket gate made every configured mouse/keyboard
+            // binding silently do nothing, which is exactly what users saw on 24H2+.
+            DiagLog.Write("bind", action + " repeat=" + fRepeat + " tab=" + (tab != null));
 
             if(fRepeat && !(
                     action == BindAction.GoBack ||
@@ -7463,9 +7465,9 @@ namespace QTTabBarLib {
 
         protected override void WndProc(ref Message m) {
             try {
-                if(bandMsgCount < 40 && (m.Msg == WM.LBUTTONDOWN || m.Msg == WM.LBUTTONUP
+                if(bandMsgCount < 60 && (m.Msg == WM.LBUTTONDOWN || m.Msg == WM.LBUTTONUP
                         || m.Msg == WM.RBUTTONDOWN || m.Msg == WM.MBUTTONDOWN
-                        || m.Msg == WM.MOUSEWHEEL || m.Msg == WM.MOUSEMOVE)) {
+                        || m.Msg == WM.MOUSEWHEEL)) {
                     bandMsgCount++;
                     DiagLog.Write("band", "wndproc msg=0x" + m.Msg.ToString("X4")
                             + " client=" + Size.Width + "x" + Size.Height + " visible=" + Visible);
