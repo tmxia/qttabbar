@@ -357,19 +357,19 @@ Language="1033"
              旧插件 DLL 一起清掉，InstallFiles 就必然是全新写入。
              重新拉起 explorer 交给安装结束页的复选框（那里走免提升的 ShellExecute）。 -->
         <CustomAction Id="StopExplorerForUpgrade"
-                      Directory="SystemFolder"
+                      Directory="TARGETDIR"
                       ExeCommand="cmd.exe /c taskkill /f /im explorer.exe"
                       Execute="deferred"
                       Impersonate="no"
                       Return="ignore" />
         <CustomAction Id="WaitExplorerExit"
-                      Directory="SystemFolder"
+                      Directory="TARGETDIR"
                       ExeCommand="cmd.exe /c ping -n 3 127.0.0.1"
                       Execute="deferred"
                       Impersonate="no"
                       Return="ignore" />
         <CustomAction Id="PurgeStaleGacCopies"
-                      Directory="SystemFolder"
+                      Directory="TARGETDIR"
                       ExeCommand="cmd.exe /c rd /s /q &quot;%windir%\Microsoft.NET\assembly\GAC_MSIL\QTTabBar&quot; &amp; rd /s /q &quot;%windir%\Microsoft.NET\assembly\GAC_MSIL\QTPluginLib&quot; &amp; rd /s /q &quot;%windir%\Microsoft.NET\assembly\GAC_MSIL\BandObjectLib&quot; &amp; rd /s /q &quot;%windir%\Microsoft.NET\assembly\GAC_MSIL\Interop.SHDocVw&quot;"
                       Execute="deferred"
                       Impersonate="no"
