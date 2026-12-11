@@ -375,6 +375,17 @@ Language="1033"
                       Impersonate="no"
                       Return="ignore" />
 
+        <!-- 安装过程中把 explorer 杀掉了，装完必须把它拉回来，否则静默安装之后
+             用户会看到一个没有桌面、没有任务栏的屏幕。commit 动作在 InstallFinalize
+             之后执行、并且是按安装者身份（Impersonate=yes）运行，explorer 才是用户自己的
+             会话进程，而不是 SYSTEM。 -->
+        <CustomAction Id="RestartExplorer"
+                      Directory="TARGETDIR"
+                      ExeCommand="cmd.exe /c start &quot;&quot; explorer.exe"
+                      Execute="commit"
+                      Impersonate="yes"
+                      Return="ignore" />
+
         <CustomAction Id="PurgeStalePluginDlls"
                       Directory="INSTALLLOCATION"
                       ExeCommand="cmd.exe /c del /q /f &quot;*.dll&quot;"
@@ -404,6 +415,7 @@ Language="1033"
         <Custom Action="WaitExplorerExit" Sequence="1502">1</Custom>
         <Custom Action="PurgeStaleGacCopies" Sequence="1503">NOT REMOVE</Custom>
         <Custom Action="PurgeStalePluginDlls" Sequence="1504">NOT REMOVE</Custom>
+        <Custom Action="RestartExplorer" After="InstallFinalize">1</Custom>
         <RemoveExistingProducts Sequence="1505">PREVIOUSVERSIONSINSTALLED</RemoveExistingProducts>
       </InstallExecuteSequence>
         
