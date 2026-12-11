@@ -812,7 +812,7 @@ namespace QTTabBarLib {
                         MOUSEHOOKSTRUCT mhs = (MOUSEHOOKSTRUCT)Marshal.PtrToStructure(lParam, typeof(MOUSEHOOKSTRUCT));
                         string cls = Win11Host.ClassOf(mhs.hwnd);
                         DiagLog.Write("mouse", "msg=0x" + ((int)wParam).ToString("X4")
-                                + " pt=" + mhs.pt.x + "," + mhs.pt.y
+                                + " pt=" + (int)mhs.pt.X + "," + (int)mhs.pt.Y
                                 + " hwnd=" + mhs.hwnd + "(" + cls + ")"
                                 + " band=" + Handle);
                     }
