@@ -397,13 +397,21 @@ namespace QTTabBarLib {
             // Initialize() only ever runs once per process), so changing it needs a restart
             // to actually apply.
             bool oldAutoHookWindow = Config.Window.AutoHookWindow;
+            bool oldAutoEnableExperimental = Config.Window.AutoEnableExperimental;
             foreach(OptionsDialogTab tab in tabbedPanel.Items) {
                 tab.CommitConfig();
             }
             ConfigManager.LoadedConfig = QTUtility2.DeepClone(WorkingConfig);
             ConfigManager.WriteConfig();
             ConfigManager.UpdateConfig();
-            if (Config.Window.AutoHookWindow != oldAutoHookWindow) {
+            bool hookChanged = Config.Window.AutoHookWindow != oldAutoHookWindow;
+            bool hostChanged = Config.Window.AutoEnableExperimental != oldAutoEnableExperimental;
+            // Both flags are only read while an Explorer process starts (HookLibManager
+            // Initialize / AutoLoader SetSite), so a change cannot apply in place. Without
+            // the restart the checkbox looks like it does nothing at all.
+            if (hookChanged || hostChanged) {
+                DiagLog.Write("options", "restart explorer: hookChanged=" + hookChanged
+                    + " hostChanged=" + hostChanged);
                 QTUtility2.RestartExplorer();
             }
         }

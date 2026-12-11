@@ -75,7 +75,7 @@ namespace QTTabBarLib {
                 DiagLog.Write("attach",
                     "AutoLoader.SetSite site=" + (explorer == null ? "null" : "IWebBrowser2")
                     + " proc=" + procName + " win11=" + QTUtility.IsWin11
-                    + " experimental=" + Config.Window.AutoEnableExperimental
+                    + " hook=" + Config.Window.AutoHookWindow + " experimental=" + Config.Window.AutoEnableExperimental
                     + " existingTab=" + (InstanceManager.GetThreadTabBar() != null)
                     + " existingBar=" + (InstanceManager.GetThreadButtonBar() != null));
             }

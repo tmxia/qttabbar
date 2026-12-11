@@ -245,20 +245,16 @@
 				Content="{qt:Resx Key=Options_Page01_Window, Index=19}"
 				IsChecked="{Binding Path=OpenExplorerMaximized}"
 				Style="{StaticResource CheckStyle}"/>
-			<!-- One user-facing switch for what used to be two separate settings
-			     (AutoHookWindow / AutoEnableExperimental): they're different underlying
-			     attach mechanisms (native hook vs. per-window SetSite/ShowDW), but nothing
-			     needs them independently, and having both confused whether QTTabBar was
-			     really on or off. Must restart Explorer - see UpdateOptions(). -->
+			<!-- Bound straight to AutoEnableExperimental. It used to be an AND of
+			     AutoHookWindow and AutoEnableExperimental, which made the two settings fight:
+			     HookLibManager clears AutoHookWindow whenever the native hook cannot load
+			     (no QTHookLib64.dll, WMI failure, server SKU), and the two-way multi-binding
+			     then wrote that false back into AutoEnableExperimental on the next Apply, so
+			     the switch could never stay on. AutoHookWindow now only drives the old
+			     band/hook path. Takes effect after an Explorer restart, see UpdateOptions(). -->
 			<CheckBox x:Name="ctxAutoEnableExperimental"
 				Content="{qt:Resx Key=Options_Page01_Window, Index=20}"
-				Style="{StaticResource CheckStyle}">
-				<CheckBox.IsChecked>
-					<MultiBinding Converter="{StaticResource LogicalAndBroadcastMultiConverter}" Mode="TwoWay">
-						<Binding Path="AutoHookWindow"/>
-						<Binding Path="AutoEnableExperimental"/>
-					</MultiBinding>
-				</CheckBox.IsChecked>
-			</CheckBox>
+				IsChecked="{Binding Path=AutoEnableExperimental}"
+				Style="{StaticResource CheckStyle}"/>
     </StackPanel>
 </qt:OptionsDialogTab>
