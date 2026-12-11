@@ -4791,6 +4791,18 @@ namespace QTTabBarLib {
                 + " visible=" + PInvoke.IsWindowVisible(Handle)
                 + " parent=" + PInvoke.GetParent(Handle) + "(" + PInvoke.GetClassName(PInvoke.GetParent(Handle)) + ")"
                 + " hooks key/mouse/msg=" + hHook_Key + "/" + hHook_Mouse + "/" + hHook_Msg);
+            // Whether anything actually got laid out inside the band. A band that reports
+            // visible=True with a healthy rect but a zero-sized tab control paints nothing,
+            // which looks exactly like "QTTabBar does not work".
+            try {
+                DiagLog.Write("tabbar", "layout: self=" + Size.Width + "x" + Size.Height
+                        + " tabControl=" + tabControl1.Width + "x" + tabControl1.Height
+                        + " tabControlVisible=" + tabControl1.Visible
+                        + " tabControlHandle=" + tabControl1.IsHandleCreated
+                        + " tabCount=" + tabControl1.TabCount
+                        + " firstTabRect=" + (tabControl1.TabCount > 0 ? tabControl1.GetTabRect(0, false).ToString() : "n/a"));
+            }
+            catch { }
         }
 
         private static void InitializeStaticFields() {

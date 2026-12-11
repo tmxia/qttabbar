@@ -428,6 +428,10 @@ namespace QTTabBarLib {
         }
 
         public void RefreshRectangle() {
+            // A tab can be navigated before it is attached to a live control (restored tabs,
+            // and everything during a Win11 host attach). Owner.CreateGraphics() then throws,
+            // and because this runs on every NavigateComplete2 it floods the error log.
+            if(Owner == null || !Owner.IsHandleCreated || Owner.IsDisposed) return;
             using(Graphics graphics = Owner.CreateGraphics()) {
                 float num = 6f;
                 if(Owner.DrawFolderImage) {
