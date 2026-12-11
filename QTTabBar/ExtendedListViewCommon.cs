@@ -848,7 +848,13 @@ namespace QTTabBarLib {
                 }
                 finally {
                     QTUtility2.log("ReleaseComObject obj");
-                    Marshal.ReleaseComObject(obj);
+                    // GetObjectForIUnknown hands back the managed object itself when the
+                    // pointer is a CCW we created (our own DropTargetPassthrough). Releasing
+                    // that throws ArgumentException("对象的类型必须是 __ComObject...") and took
+                    // the whole ShowDW call down with it.
+                    if(obj != null && Marshal.IsComObject(obj)) {
+                        Marshal.ReleaseComObject(obj);
+                    }
                 }
             }
             return null;

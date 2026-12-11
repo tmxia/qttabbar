@@ -131,7 +131,15 @@ namespace QTTabBarLib {
             return tab;
         }
 
+        private static bool treeDumped;
+
         private static void DumpTree(IntPtr parent, int depth) {
+            // One dump per process is enough: the shell's window tree does not change
+            // shape between windows, and flooding DiagLog buries the lines that matter.
+            if (depth == 0) {
+                if (treeDumped) return;
+                treeDumped = true;
+            }
             if (depth > 3) return;
             PInvoke.EnumChildWindows(parent, (hwnd, lparam) => {
                 DiagLog.Write("host", new string(' ', depth * 2) + "child " + hwnd + " " + ClassOf(hwnd) + " " + RectOf(hwnd)
@@ -163,6 +171,8 @@ namespace QTTabBarLib {
         private sealed class BarHost : NativeWindow {
             private readonly QTTabBarClass bar;
             private readonly IntPtr host, frame;
+            private IntPtr content;
+            private bool contentLooked;
 
             internal BarHost(QTTabBarClass bar, IntPtr host, IntPtr frame) {
                 this.bar = bar;
@@ -183,10 +193,34 @@ namespace QTTabBarLib {
                     PInvoke.SetWindowPos(bh, new IntPtr(1) /*HWND_TOP*/, 0, 0, width, height,
                         SWP_NOACTIVATE | SWP_SHOWWINDOW | SWP_FRAMECHANGED);
                     PInvoke.ShowWindow(bh, 5 /*SW_SHOW*/);
+                    PushContentDown(width, height, r.Height);
                     DiagLog.Write("host", "layout " + width + "x" + height + " -> " + RectOf(bh));
                 }
                 catch (Exception ex) {
                     DiagLog.Write("host", "layout failed: " + ex);
+                }
+            }
+
+            /// <summary>
+            /// Moves the shell's own content down so the band does not sit on top of the
+            /// address bar. Explorer re-lays-out its children on every size change, so this
+            /// has to be re-applied from WM_SIZE rather than done once.
+            /// </summary>
+            private void PushContentDown(int width, int height, int hostHeight) {
+                try {
+                    if (!contentLooked) {
+                        contentLooked = true;
+                        content = PInvoke.FindWindowEx(host, IntPtr.Zero, "DUIViewWndClassName", null);
+                        DiagLog.Write("host", "content window = " + content + " (" + ClassOf(content) + ")");
+                    }
+                    if (content == IntPtr.Zero) return;
+                    int newHeight = hostHeight - height;
+                    if (newHeight <= 0) return;
+                    PInvoke.SetWindowPos(content, IntPtr.Zero, 0, height, width, newHeight,
+                        SWP_NOACTIVATE | SWP_NOZORDER);
+                }
+                catch (Exception ex) {
+                    DiagLog.Write("host", "push content failed: " + ex);
                 }
             }
 

@@ -3364,6 +3364,14 @@ namespace QTTabBarLib {
                         // I can't figure out why, but calling these methods synchronously
                         // prevents the window from being restored when minimized.
                         // I guess neither has to synchronous anyway, so...
+                        // Our own host creates the band after the Explorer window already
+                        // exists, so messages start arriving before the WinForms handle is
+                        // up. BeginInvoke throws "在创建窗口句柄之前，不能在控件上调用 Invoke
+                        // 或 BeginInvoke" in that window and the exception surfaced once per
+                        // WM_ACTIVATE / WM_WINDOWPOSCHANGED.
+                        if(!IsHandleCreated || IsDisposed) {
+                            break;
+                        }
                         BeginInvoke(new Action(() => {
                             InstanceManager.PushTabBarInstance(this);
                             InstanceManager.RemoveFromTrayIcon(Handle);
