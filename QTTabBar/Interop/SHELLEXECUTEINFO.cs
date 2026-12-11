@@ -1,4 +1,4 @@
-//    This file is part of QTTabBar, a shell extension for Microsoft
+ï»¿//    This file is part of QTTabBar, a shell extension for Microsoft
 //    Windows Explorer.
 //    Copyright (C) 2007-2021  Quizo, Paul Accisano
 //
@@ -24,10 +24,10 @@ namespace QTTabBarLib.Interop {
         public int cbSize;
         public int fMask;
         public IntPtr hwnd;
-        public IntPtr lpVerb;  /* ¶¯×÷£¬Èçedit,open,print... */
-        public IntPtr lpFile;  /* ¸ù¾İlpVerbµÄÖµ¶ø¶¨£¬³£ÎªÎÄ¼şÃû */
-        public IntPtr lpParameters;  /* ²ÎÊı×Ö·û´® */
-        public IntPtr lpDirectory; /* Â·¾¶Ãû */
+        public IntPtr lpVerb;  /* åŠ¨ä½œï¼Œå¦‚edit,open,print... */
+        public IntPtr lpFile;  /* æ ¹æ®lpVerbçš„å€¼è€Œå®šï¼Œå¸¸ä¸ºæ–‡ä»¶å */
+        public IntPtr lpParameters;  /* å‚æ•°å­—ç¬¦ä¸² */
+        public IntPtr lpDirectory; /* è·¯å¾„å */
         public int nShow;
         public IntPtr hInstApp;
         public IntPtr lpIDList;

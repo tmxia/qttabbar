@@ -1,4 +1,4 @@
-//    This file is part of QTTabBar, a shell extension for Microsoft
+ï»¿//    This file is part of QTTabBar, a shell extension for Microsoft
 //    Windows Explorer.
 //    Copyright (C) 2007-2021  Quizo, Paul Accisano
 //
@@ -60,7 +60,7 @@ namespace QTTabBarLib.Interop {
             try {
                 QTUtility2.log("QTTabBarClass DropTargetWrapper DragDrop" );
                 if(DragFileOver != null) { 
-                    // Èç¹ûÍÏ×§·ÅÏÂµÄÊÂ¼ş²»Îª¿Õ£¬Ôò½øĞĞÊÂ¼şµÄ²Ù×÷
+                    // å¦‚æœæ‹–æ‹½æ”¾ä¸‹çš„äº‹ä»¶ä¸ä¸ºç©ºï¼Œåˆ™è¿›è¡Œäº‹ä»¶çš„æ“ä½œ
                     QTUtility2.log("QTTabBarClass DropTargetWrapper DragFileOver " + DragFileOver);
                     DragEventArgs e = new DragEventArgs(null, grfKeyState, 
                                         pt.X, pt.Y, 
@@ -73,11 +73,11 @@ namespace QTTabBarLib.Interop {
                 }
                 else {
                     QTUtility2.log("QTTabBarClass DropTargetWrapper DragFileOver pdwEffect " + DragDropEffects.Copy);
-                    // ÉèÖÃÍÏ×§µÄ²Ù×÷Ğ§¹ûÎª¸´ÖÆ
+                    // è®¾ç½®æ‹–æ‹½çš„æ“ä½œæ•ˆæœä¸ºå¤åˆ¶
                     pdwEffect = DragDropEffects.Copy;
                 }
                 if(pdwEffect != DragDropEffects.None) {
-                    // Èç¹ûÍÏ×§ÊÂ¼ş²Ù×÷
+                    // å¦‚æœæ‹–æ‹½äº‹ä»¶æ“ä½œ
                     if(DragFileDrop != null) {
                         IntPtr ptr;
                         byte[] buffer;

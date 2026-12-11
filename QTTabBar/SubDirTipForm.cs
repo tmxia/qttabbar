@@ -1,4 +1,4 @@
-//    This file is part of QTTabBar, a shell extension for Microsoft
+ï»¿//    This file is part of QTTabBar, a shell extension for Microsoft
 //    Windows Explorer.
 //    Copyright (C) 2007-2025  Quizo, Paul Accisano, indiff
 //
@@ -66,7 +66,7 @@ namespace QTTabBarLib {
         public event ItemRightClickedEventHandler MenuItemRightClicked;
         public event EventHandler MultipleMenuItemsClicked;
         public event ItemRightClickedEventHandler MultipleMenuItemsRightClicked;
-        // ÅĞ¶ÏÊÇ·ñÖĞ¼ü¹ı£¿
+        // åˆ¤æ–­æ˜¯å¦ä¸­é”®è¿‡ï¼Ÿ
         private bool fMiddleButton = false;
 
         public SubDirTipForm(IntPtr hwndMessageReflect, bool fEnableShiftKeyOnDDMR, AbstractListView lvw) {
@@ -479,7 +479,7 @@ namespace QTTabBarLib {
                 target.ItemRightClicked += ddmr_ItemRightClicked;
                 target.Opened += ddmr_Opened;
                 target.MenuDragEnter += ddmr_MenuDragEnter;
-                // Ìí¼ÓÊó±êÖĞ¼üÊÂ¼ş
+                // æ·»åŠ é¼ æ ‡ä¸­é”®äº‹ä»¶
                 item.DropDown = target;
                 item.DropDownOpening += tsmi_DropDownOpening;
                 item.DropDownItemClicked += ddmr_ItemClicked;
@@ -504,9 +504,9 @@ namespace QTTabBarLib {
 
 
 
-        //  Ìí¼ÓÊó±êÖĞ¼üÊÂ¼ş
+        //  æ·»åŠ é¼ æ ‡ä¸­é”®äº‹ä»¶
         private void ddmr_ItemClicked(object sender, ToolStripItemClickedEventArgs e) {
-            if (fMiddleButton)  // Èç¹ûÊÇµãÁËÖĞ¼ü£¬ Ôò²»½øĞĞ¹Ø±Õ
+            if (fMiddleButton)  // å¦‚æœæ˜¯ç‚¹äº†ä¸­é”®ï¼Œ åˆ™ä¸è¿›è¡Œå…³é—­
             {
                 return;
             }
@@ -1126,7 +1126,7 @@ namespace QTTabBarLib {
         private void tsmi_MouseUp(object sender, MouseEventArgs e) {
             if (e.Button == MouseButtons.Middle)
             {
-                // ÖĞ¼üĞÂ½¨±êÇ©
+                // ä¸­é”®æ–°å»ºæ ‡ç­¾
                 fMiddleButton = true;
                 QMenuItem item = (QMenuItem)sender;
                 var qtTabBarClass = InstanceManager.GetThreadTabBar();

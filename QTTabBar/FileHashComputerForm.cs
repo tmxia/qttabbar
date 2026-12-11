@@ -1,4 +1,4 @@
-//    This file is part of QTTabBar, a shell extension for Microsoft
+ï»¿//    This file is part of QTTabBar, a shell extension for Microsoft
 //    Windows Explorer.
 //    Copyright (C) 2007-2022  Quizo, Paul Accisano, indiff
 //
@@ -380,7 +380,7 @@ namespace QTTabBarLib {
             dgvHash.ReadOnly = true;
             dgvHash.RowHeadersVisible = false;
             dgvHash.RowTemplate.Height = 0x15;
-            // 355 * 162  0x133 0x73  ¿í¶ÈÉèÖÃÎªÆÁÄ» 1/3 ¸ß¶ÈÎªÆÁÄ» 1/6
+            // 355 * 162  0x133 0x73  å®½åº¦è®¾ç½®ä¸ºå±å¹• 1/3 é«˜åº¦ä¸ºå±å¹• 1/6
             int width = Screen.PrimaryScreen.WorkingArea.Size.Width / 2;
             int height = Screen.PrimaryScreen.WorkingArea.Size.Height / 5;
             // ClientSize = new Size(0x1bf, 0xab);

@@ -1,4 +1,4 @@
-//    This file is part of QTTabBar, a shell extension for Microsoft
+﻿//    This file is part of QTTabBar, a shell extension for Microsoft
 //    Windows Explorer.
 //    Copyright (C) 2007-2024  Quizo, Paul Accisano
 //
@@ -169,6 +169,10 @@ namespace QTTabBarLib {
         static QTUtility() {
             // I'm tempted to just return for everything except "explorer"
             // Maybe I should...
+            // Record which binary this process actually loaded: with a pinned version
+            // number a stale GAC copy is indistinguishable from a fresh install otherwise.
+            DiagLog.Banner();
+
             String processName = Process.GetCurrentProcess().ProcessName.ToLower();
             if(processName == "iexplore" || processName == "regasm" || processName == "gacutil") {
                 QTUtility2.log("QTUtility return :" + processName);

@@ -1,4 +1,4 @@
-//    This file is part of QTTabBar, a shell extension for Microsoft
+ï»¿//    This file is part of QTTabBar, a shell extension for Microsoft
 //    Windows Explorer.
 //    Copyright (C) 2007-2021  Quizo, Paul Accisano
 //
@@ -95,7 +95,7 @@ namespace QTTabBarLib {
         public event EventHandler ValueChanged;
         
         /**
-         * ¹¤¾ßÀ¸ °ëÍ¸Ã÷×é¼ş
+         * å·¥å…·æ  åŠé€æ˜ç»„ä»¶
          */
         public ToolStripTrackBar()
             : base(new TrackBar()) {
@@ -139,7 +139,7 @@ namespace QTTabBarLib {
         }
     }
 
-    // ËÑË÷¿ò
+    // æœç´¢æ¡†
     internal sealed class ToolStripSearchBox : ToolStripControlHost {
         private bool fLocked;
         private bool fNowDragging;

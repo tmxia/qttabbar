@@ -121,6 +121,7 @@
     <Compile Include="AppsManager.cs" />
     <Compile Include="AutoLoader.cs" />
     <Compile Include="ContextMenuOptions.cs" />
+    <Compile Include="DiagLog.cs" />
     <Compile Include="ExplorerSiteAdapter.cs" />
     <Compile Include="AutomationClasses.cs" />
     <Compile Include="BreadcrumbBar.cs" />

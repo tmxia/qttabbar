@@ -279,6 +279,30 @@ namespace QTTabBarLib {
         // ReSharper disable UnusedMember.Local
         // ReSharper disable UnusedAutoPropertyAccessor.Local
 
+        // The built-in plugins carry their display name in the [Plugin] attribute, and those
+        // names are English. Map the ones we ship to Chinese so the plugin list does not look
+        // half-translated; anything unknown falls through unchanged.
+        private static readonly Dictionary<string, string> PluginDisplayNames =
+                new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) {
+                    { "Quick", "快捷菜单" },
+                    { "Folder Memo", "文件夹便签" },
+                    { "View", "视图切换" },
+                    { "MouseHover Activate Tab", "悬停激活标签" },
+                    { "FolderTreeButton", "文件夹树" },
+                    { "CreateNewItemButton", "新建文件" },
+                    { "MigemoLoader", "Migemo 检索" },
+                    { "QT Window Manager", "窗口管理" },
+                    { "Show StatusBar", "显示状态栏" },
+                    { "Change Folder View Mode", "切换视图模式" },
+                    { "SampleSplitButton", "示例按钮" },
+                };
+
+        internal static string LocalizePluginName(string name) {
+            if(string.IsNullOrEmpty(name)) return name;
+            string localized;
+            return PluginDisplayNames.TryGetValue(name.Trim(), out localized) ? localized : name;
+        }
+
         private class PluginEntry : INotifyPropertyChanged {
             public event PropertyChangedEventHandler PropertyChanged;
             private Options12_Plugins parent;
@@ -286,7 +310,7 @@ namespace QTTabBarLib {
             public PluginAssembly PluginAssembly { get; private set; }
 
             public Image Icon { get { return PluginInfo.ImageLarge ?? Resources_Image.imgPlugin24; } }
-            public string Name { get { return PluginInfo.Name; } }
+            public string Name { get { return LocalizePluginName(PluginInfo.Name); } }
             public string Title { get {
                 return Name + "  " + PluginInfo.Version;
             } }

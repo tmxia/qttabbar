@@ -1,4 +1,4 @@
-//    This file is part of QTTabBar, a shell extension for Microsoft
+﻿//    This file is part of QTTabBar, a shell extension for Microsoft
 //    Windows Explorer.
 //    Copyright (C) 2007-2021  Quizo, Paul Accisano
 //
@@ -78,8 +78,10 @@ namespace QTTabBarLib {
             // the work to a private STA thread (same apartment the shell thread uses, so
             // COM/UI init behave identically), return at once, and never surface UI from
             // the shell thread: failures go to the log only.
+            DiagLog.Write("contextmenu", "InvokeCommand CMD_OPTIONS received");
             Thread worker = new Thread(() => {
                 try {
+                    DiagLog.Write("contextmenu", "worker started");
                     // Normally the toolbar band triggers this on load. Without a band (e.g.
                     // Explorer never hosts the toolbar), InstanceManager/Config/etc. are
                     // never set up, so force it before opening the dialog.
@@ -87,6 +89,7 @@ namespace QTTabBarLib {
                     OptionsDialog.Open();
                 }
                 catch(Exception ex) {
+                    DiagLog.Write("contextmenu", "worker failed: " + ex);
                     QTUtility2.MakeErrorLog(ex, "ContextMenuOptions.InvokeCommand");
                 }
             });

@@ -1,4 +1,4 @@
-//    This file is part of QTTabBar, a shell extension for Microsoft
+ï»¿//    This file is part of QTTabBar, a shell extension for Microsoft
 //    Windows Explorer.
 //    Copyright (C) 2007-2025  Quizo, Paul Accisano, indiff
 //
@@ -40,7 +40,7 @@ namespace QTTabBarLib {
             return dicPluginAssemblies.TryGetValue(path, out asm);
         }
 
-        // ´¦Àí²å¼şµÄÒì³£
+        // å¤„ç†æ’ä»¶çš„å¼‚å¸¸
         public static void HandlePluginException(Exception ex, IntPtr hwnd, string pluginID, string strCase) {
             MessageForm.Show(hwnd, 
                 "Error : " + strCase + "\r\nPlugin : \"" + pluginID + "\"\r\nErrorType : " + ex, 
@@ -61,7 +61,7 @@ namespace QTTabBarLib {
         }
 
         /// <summary>
-        /// ¼ÓÔØÒ»¸öÄ¬ÈÏµÄ ²å¼ş£¬ Èç¹û´æÔÚµÄ»°£¡ TODO
+        /// åŠ è½½ä¸€ä¸ªé»˜è®¤çš„ æ’ä»¶ï¼Œ å¦‚æœå­˜åœ¨çš„è¯ï¼ TODO
         /// </summary>
         private static void InitDefaultQTConfigPlugin()
         {
@@ -131,8 +131,13 @@ namespace QTTabBarLib {
                         pa.Enabled = true;
                     }
                     dicPluginAssemblies[pa.Path] = pa;
+                    DiagLog.Write("plugin", "loaded " + path + " plugins=" + pa.PluginInformations.Count());
                     return pa;
                 }
+                DiagLog.Write("plugin", "skipped (no usable plugin types) " + path);
+            }
+            else {
+                DiagLog.Write("plugin", "skipped (missing file) " + path);
             }
             return null;
         }
@@ -163,7 +168,7 @@ namespace QTTabBarLib {
                 if(key == null) yield break;
                 foreach(string str in key.GetValueNames())
                 {
-                    // ĞèÒªÅĞ¶ÏÎÄ¼şÊÇ·ñ´æÔÚ
+                    // éœ€è¦åˆ¤æ–­æ–‡ä»¶æ˜¯å¦å­˜åœ¨
                     var path = (string)key.GetValue(str, string.Empty);
                     if (File.Exists(path))
                     {
@@ -177,17 +182,17 @@ namespace QTTabBarLib {
             // Read in the Assemblies to refresh
             string[] enabled = Config.Plugin.Enabled;
 /*
-Î´½«¶ÔÏóÒıÓÃÉèÖÃµ½¶ÔÏóµÄÊµÀı¡£
+æœªå°†å¯¹è±¡å¼•ç”¨è®¾ç½®åˆ°å¯¹è±¡çš„å®ä¾‹ã€‚
 HelpLink ---
 
 Source ---
 QTTabBar
 StackTrace ---
-   ÔÚ QTTabBarLib.PluginManager.<RefreshPlugins>b__e(PluginAssembly asm)
-   ÔÚ System.Linq.Enumerable.<SelectManyIterator>d__14`2.MoveNext()
-   ÔÚ System.Linq.Enumerable.WhereSelectEnumerableIterator`2.MoveNext()
-   ÔÚ System.Collections.Generic.List`1..ctor(IEnumerable`1 collection)
-   ÔÚ System.Linq.Enumerable.ToList[TSource](IEnumerable`1 source)
+   åœ¨ QTTabBarLib.PluginManager.<RefreshPlugins>b__e(PluginAssembly asm)
+   åœ¨ System.Linq.Enumerable.<SelectManyIterator>d__14`2.MoveNext()
+   åœ¨ System.Linq.Enumerable.WhereSelectEnumerableIterator`2.MoveNext()
+   åœ¨ System.Collections.Generic.List`1..ctor(IEnumerable`1 collection)
+   åœ¨ System.Linq.Enumerable.ToList[TSource](IEnumerable`1 source)
  */
             var pluginAssemblies = ReadAssemblyPaths().Select(path => {
                 PluginAssembly asm;

@@ -1,4 +1,4 @@
-//    This file is part of QTTabBar, a shell extension for Microsoft
+ï»¿//    This file is part of QTTabBar, a shell extension for Microsoft
 //    Windows Explorer.
 //    Copyright (C) 2007-2021  Quizo, Paul Accisano
 //
@@ -214,7 +214,7 @@ namespace QTTabBarLib {
 
         private void SetStyleFlags()
         {
-            if (ShellBrowser == null) return;  // qt desktop tool ÆôÓÃ¿ÕÖ¸ÕëÎÊÌâ https://www.yuque.com/indiff/lc0r1g/kqgkr0
+            if (ShellBrowser == null) return;  // qt desktop tool å¯ç”¨ç©ºæŒ‡é’ˆé—®é¢˜ https://www.yuque.com/indiff/lc0r1g/kqgkr0
             if(ShellBrowser.ViewMode != FVM.DETAILS) return;
             uint flags = 0;
             if(Config.Tweaks.DetailsGridLines) {
@@ -339,7 +339,7 @@ namespace QTTabBarLib {
             PInvoke.ClientToScreen(Handle, ref ret);
             return ret;
         }
-        // Ê¹ÓÃ¼ıÍ·¼üÊ±ºò»·ÈÆÑ¡ÔñÎÄ¼ş¼Ğ
+        // ä½¿ç”¨ç®­å¤´é”®æ—¶å€™ç¯ç»•é€‰æ‹©æ–‡ä»¶å¤¹
         protected override bool HandleCursorLoop(Keys key) {
             int focusedIdx = ShellBrowser.GetFocusedIndex();
             int itemCount = ShellBrowser.GetItemCount();
@@ -451,7 +451,7 @@ namespace QTTabBarLib {
             }
         }
 
-        // ´¦Àí×Ô¶¨Òå»æÖÆ
+        // å¤„ç†è‡ªå®šä¹‰ç»˜åˆ¶
         private bool HandleCustomDraw(ref Message msg) {
             // TODO this needs to be cleaned
             if(Config.Tweaks.AlternateRowColors && (ShellBrowser.ViewMode == FVM.DETAILS)) {

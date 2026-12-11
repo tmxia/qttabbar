@@ -1,4 +1,4 @@
-//    This file is part of QTTabBar, a shell extension for Microsoft
+ï»¿//    This file is part of QTTabBar, a shell extension for Microsoft
 //    Windows Explorer.
 //    Copyright (C) 2007-2025  Quizo, Paul Accisano, indiff
 //
@@ -362,7 +362,7 @@ namespace QTTabBarLib {
                 }
             }
             else {
-                // Ìí¼Ó·Ö×éµÄµÄÂ·¾¶ÁÐ±í
+                // æ·»åŠ åˆ†ç»„çš„çš„è·¯å¾„åˆ—è¡¨
                 foreach(string path in g.Paths) {
                     string displayName;
                     if(path.StartsWith(@"\\")) {

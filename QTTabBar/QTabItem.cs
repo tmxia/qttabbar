@@ -1,4 +1,4 @@
-//    This file is part of QTTabBar, a shell extension for Microsoft
+ï»¿//    This file is part of QTTabBar, a shell extension for Microsoft
 //    Windows Explorer.
 //    Copyright (C) 2007-2021  Quizo, Paul Accisano
 //
@@ -37,7 +37,7 @@ namespace QTTabBarLib {
         private static Font fontSubText;
         private static RectangleF rctMeasure = new RectangleF(0f, 0f, 512f, 50f);
         
-        // ±êÇ©×ÖÌå
+        // æ ‡ç­¾å­—ä½“
         public static Font TabFont {
             set {
                 if(font != null) {
@@ -52,7 +52,7 @@ namespace QTTabBarLib {
             }
         }
 
-        // ±êÇ©ÊÂ¼ş
+        // æ ‡ç­¾äº‹ä»¶
         [field: NonSerialized]
         public event EventHandler Closed;
 
@@ -339,25 +339,25 @@ namespace QTTabBarLib {
         }
 
         /**
-         * »ñÈ¡ÎÄ±¾µÄ´óĞ¡
+         * è·å–æ–‡æœ¬çš„å¤§å°
          */
         private static SizeF GetTextSize(string str, Graphics g, bool fTitle) {
             SizeF sizeF; 
-            // fix bug ²ÎÊıÎŞĞ§    
+            // fix bug å‚æ•°æ— æ•ˆ    
             if ( String.IsNullOrEmpty( str ) || str.Trim().Length == 0  ) {
                 return SizeF.Empty;
             }
 
             if (font == null || fontSubText == null) {
-                QTUtility2.log(" GetTextSize ×ÖÌå¶ÔÏóÎ´³õÊ¼»¯£¡");
+                QTUtility2.log(" GetTextSize å­—ä½“å¯¹è±¡æœªåˆå§‹åŒ–ï¼");
             }
 
             if (rctMeasure.Width <= 0 || rctMeasure.Height <= 0) {
-                QTUtility2.log(" GetTextSize ¾ØĞÎÇøÓò¿í¶È»ò¸ß¶ÈÎª 0!");
+                QTUtility2.log(" GetTextSize çŸ©å½¢åŒºåŸŸå®½åº¦æˆ–é«˜åº¦ä¸º 0!");
             }
 
             if (g == null) {
-                QTUtility2.log(" GetTextSize ´«ÈëµÄ Graphics ¶ÔÏó g Ê§Ğ§!");
+                QTUtility2.log(" GetTextSize ä¼ å…¥çš„ Graphics å¯¹è±¡ g å¤±æ•ˆ!");
             }
             try
             {

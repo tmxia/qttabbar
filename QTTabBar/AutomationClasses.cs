@@ -1,4 +1,4 @@
-//    This file is part of QTTabBar, a shell extension for Microsoft
+ï»¿//    This file is part of QTTabBar, a shell extension for Microsoft
 //    Windows Explorer.
 //    Copyright (C) 2007-2025  Quizo, Paul Accisano, indiff
 //
@@ -27,8 +27,8 @@ namespace QTTabBarLib {
     // All interaction with AutomationElements MUST be done in a thread other
     // than the UI thread.  Use this class to execute code in the Automation 
     // thread.
-    // ÓëAutomationElementsµÄËùÓĞ½»»¥±ØĞëÔÚÁíÒ»¸öÏß³ÌÖĞÍê³É
-    // ¶ø²»ÊÇUIÏß³Ì¡£Ê¹ÓÃ´ËÀàÔÚ×Ô¶¯»¯ÖĞÖ´ĞĞ´úÂë
+    // ä¸AutomationElementsçš„æ‰€æœ‰äº¤äº’å¿…é¡»åœ¨å¦ä¸€ä¸ªçº¿ç¨‹ä¸­å®Œæˆ
+    // è€Œä¸æ˜¯UIçº¿ç¨‹ã€‚ä½¿ç”¨æ­¤ç±»åœ¨è‡ªåŠ¨åŒ–ä¸­æ‰§è¡Œä»£ç 
     // http://msdn.microsoft.com/en-us/library/ee671692%28VS.85%29.aspx
 
     public static class AutomationManager {
@@ -55,7 +55,7 @@ namespace QTTabBarLib {
 
         public static T DoQuery<T>(Query<T> query) {
             try {
-                // ¿ÕÖµÒıÓÃÅĞ¶Ï£¬ÕâÀï·µ»ØÒ»¸öÄ¬ÈÏÖµ
+                // ç©ºå€¼å¼•ç”¨åˆ¤æ–­ï¼Œè¿™é‡Œè¿”å›ä¸€ä¸ªé»˜è®¤å€¼
                 if (null == automationDispatch) {
                     return default(T);
                 }

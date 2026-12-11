@@ -71,6 +71,7 @@ namespace QTTabBarLib {
                 try {
                     launchingThread = Thread.CurrentThread;
 
+                    DiagLog.Write("options", "Open() called, instance=" + (instance == null ? "null" : "exists"));
                     if(instance == null) {
                         instanceThread = new Thread(ThreadEntry) { IsBackground = true };
                         instanceThread.SetApartmentState(ApartmentState.STA);
@@ -139,6 +140,7 @@ namespace QTTabBarLib {
                     }
                 };
                 instance.Show();
+                DiagLog.Write("options", "dialog shown");
 
                 // A window created on a background thread from inside explorer.exe is not
                 // given the foreground by Windows, so opening options from the folder
@@ -161,6 +163,7 @@ namespace QTTabBarLib {
                 Dispatcher.Run();
             }
             catch (Exception ex) {
+                DiagLog.Write("options", "ThreadEntry fatal: " + ex);
                 QTUtility2.MakeErrorLog(ex, "OptionsDialog ThreadEntry fatal error");
                 // Leave no half-built instance behind: the next "QTTabBar Options" click
                 // has to start a fresh thread instead of talking to a dead one.

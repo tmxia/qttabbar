@@ -1,4 +1,4 @@
-//    This file is part of QTTabBar, a shell extension for Microsoft
+ï»¿//    This file is part of QTTabBar, a shell extension for Microsoft
 //    Windows Explorer.
 //    Copyright (C) 2007-2021  Quizo, Paul Accisano
 //
@@ -34,7 +34,7 @@ namespace QTTabBarLib {
             PInvoke.SetForegroundWindow(hwndExplr);
         }
 
-        // ¹Ø±Õ×ÊÔ´¹ÜÀíÆ÷£¬·¢ËÍ¹Ø±ÕÏûÏ¢
+        // å…³é—­èµ„æºç®¡ç†å™¨ï¼Œå‘é€å…³é—­æ¶ˆæ¯
         public static void CloseExplorer(IntPtr hwndExplr, int nCode, bool doAsync = false) {
             if(QTUtility.IsXP && nCode == 0) nCode = 3;
             if(QTUtility.IsXP || doAsync) {
