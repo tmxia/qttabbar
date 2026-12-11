@@ -4764,6 +4764,15 @@ namespace QTTabBarLib {
                 }
             }
             // SysTreeView32
+
+            // 初始化到底跑完了没有、标签页到底有没有、三个消息钩子有没有装上——
+            // "选项能开但鼠标手势没反应" 这三种原因的排查全靠这一行。
+
+            DiagLog.Write("tabbar", "initialized: tabs=" + tabControl1.TabPages.Count
+                + " hwnd=" + Handle
+                + " visible=" + PInvoke.IsWindowVisible(Handle)
+                + " parent=" + PInvoke.GetParent(Handle) + "(" + PInvoke.GetClassName(PInvoke.GetParent(Handle)) + ")"
+                + " hooks key/mouse/msg=" + hHook_Key + "/" + hHook_Mouse + "/" + hHook_Msg);
         }
 
         private static void InitializeStaticFields() {
