@@ -41,7 +41,7 @@ namespace QTTabBarLib {
         private static extern IntPtr SetParent(IntPtr hWndChild, IntPtr hWndNewParent);
 
         [DllImport("user32.dll")]
-        private static extern bool GetClientRect(IntPtr hWnd, out PInvoke.RECT lpRect);
+        private static extern bool GetClientRect(IntPtr hWnd, out RECT lpRect);
 
         [DllImport("user32.dll")]
         private static extern uint GetDpiForWindow(IntPtr hWnd);
@@ -121,7 +121,7 @@ namespace QTTabBarLib {
         private static string RectOf(IntPtr hwnd) {
             if (hwnd == IntPtr.Zero) return "(no rect)";
             try {
-                PInvoke.RECT r;
+                RECT r;
                 if (GetClientRect(hwnd, out r)) return "client=" + r.ToRectangle();
                 return "win=" + PInvoke.GetWindowRect(hwnd);
             }
@@ -148,7 +148,7 @@ namespace QTTabBarLib {
                 try {
                     if (bar == null || bar.IsDisposed) return;
                     IntPtr bh = bar.Handle;
-                    PInvoke.RECT r;
+                    RECT r;
                     if (!GetClientRect(host, out r)) return;
                     int width = r.Width;
                     if (width <= 0) return;
