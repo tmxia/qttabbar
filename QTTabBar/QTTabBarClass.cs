@@ -4825,6 +4825,17 @@ namespace QTTabBarLib {
             DumpMouseConfig();
         }
 
+        /// <summary>Managed-side sizes, for the host to call after it resizes the band.</summary>
+        internal void DiagLayout(string tag) {
+            try {
+                DiagLog.Write("tabbar", "layout(" + tag + "): self=" + Width + "x" + Height
+                        + " tabControl=" + tabControl1.Width + "x" + tabControl1.Height
+                        + " tabCount=" + tabControl1.TabCount
+                        + " firstTabRect=" + (tabControl1.TabCount > 0 ? tabControl1.GetTabRect(0, false).ToString() : "n/a"));
+            }
+            catch { }
+        }
+
         private static bool mouseCfgDumped;
 
         /// <summary>

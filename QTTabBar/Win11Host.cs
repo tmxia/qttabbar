@@ -14,6 +14,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows.Forms;
@@ -257,8 +258,21 @@ namespace QTTabBarLib {
                     PInvoke.SetWindowPos(bh, new IntPtr(1) /*HWND_TOP*/, 0, 0, width, height,
                         SWP_NOACTIVATE | SWP_SHOWWINDOW | SWP_FRAMECHANGED);
                     PInvoke.ShowWindow(bh, 5 /*SW_SHOW*/);
+
+                    // Moving the raw HWND is not enough. The control was created as a
+                    // WS_POPUP deskband window, and turning it into a child with SetParent
+                    // never delivers the WM_SIZE WinForms uses to update its own bounds, so
+                    // the managed size stays at its design-time value (observed: 150x32)
+                    // and the docked tab strip inside is laid out to 0x0 - the band has a
+                    // healthy window rect, reports visible, and paints nothing.
+                    if(bar.Width != width || bar.Height != height) {
+                        bar.Size = new Size(width, height);
+                        bar.PerformLayout();
+                    }
                     PushContentDown(width, height, r.Height);
-                    DiagLog.Write("host", "layout " + width + "x" + height + " -> " + RectOf(bh));
+                    DiagLog.Write("host", "layout " + width + "x" + height + " -> " + RectOf(bh)
+                            + " bandSize=" + bar.Width + "x" + bar.Height);
+                    bar.DiagLayout("after host layout");
                 }
                 catch (Exception ex) {
                     DiagLog.Write("host", "layout failed: " + ex);
