@@ -1080,6 +1080,35 @@ namespace QTTabBarLib {
             QTUtility2.log("Config initialized successfully");
             ReadConfig();
             QTUtility2.log("Config read from registry successfully");
+            SeedWin11HostOnce();
+        }
+
+        private const string Win11HostSeedValue = "Win11HostSeeded";
+
+        /// <summary>
+        /// Turns the Win11 native host on exactly once, for configs that predate it.
+        /// ReadConfig never rewrites a key that already exists, so an existing profile
+        /// keeps AutoEnableExperimental=false forever and the tab bar never even gets
+        /// attempted. The marker keeps this strictly one-shot: if the user turns the
+        /// switch off afterwards, we do not flip it back on.
+        /// </summary>
+        public static void SeedWin11HostOnce() {
+            try {
+                using (RegistryKey key = Registry.CurrentUser.CreateSubKey(RegConst.Root)) {
+                    if (key == null || key.GetValue(Win11HostSeedValue) != null) return;
+                    if (QTUtility.IsWin11) {
+                        bool before = Config.Window.AutoEnableExperimental;
+                        Config.Window.AutoEnableExperimental = true;
+                        WriteConfig();
+                        DiagLog.Write("config", "seeded AutoEnableExperimental=true (was " + before + ")");
+                    }
+                    key.SetValue(Win11HostSeedValue, 1);
+                    DiagLog.Write("config", "Win11HostSeeded marker written");
+                }
+            }
+            catch (Exception ex) {
+                DiagLog.Write("config", "seed failed: " + ex);
+            }
         }
 
         public static void UpdateConfig(bool fBroadcast = true) {

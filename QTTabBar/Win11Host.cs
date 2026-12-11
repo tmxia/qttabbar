@@ -123,8 +123,12 @@ namespace QTTabBarLib {
                 tab = after;
                 break;
             }
-            if (tab != IntPtr.Zero) return tab;
-            return frame;
+            // Deliberately no fallback to the frame itself: re-parenting into
+            // CabinetWClass means living inside the window that also owns the
+            // non-client area and the shell's own layout manager, which is how you
+            // get an Explorer that stops repainting. If the shell tab window is not
+            // there we simply log it and leave the machine alone.
+            return tab;
         }
 
         private static void DumpTree(IntPtr parent, int depth) {
