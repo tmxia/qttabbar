@@ -49,7 +49,30 @@ namespace QTTabBarLib {
         /// <summary>Host window -> tracker, so a second attach on the same window is a no-op.</summary>
         private static readonly Dictionary<IntPtr, BarHost> hosts = new Dictionary<IntPtr, BarHost>();
 
+        /// <summary>
+        /// Escape hatch: create %APPDATA%\QTTabBar\disable_host to stop the host from
+        /// touching Explorer at all. If a build ever wedges the shell, this is what the
+        /// user drops in place instead of hunting through the registry.
+        /// </summary>
+        internal static bool Disabled {
+            get {
+                try {
+                    string p = System.IO.Path.Combine(
+                        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                        "QTTabBar", "disable_host");
+                    return System.IO.File.Exists(p);
+                }
+                catch {
+                    return false;
+                }
+            }
+        }
+
         internal static void Attach(IWebBrowser2 wb) {
+            if (Disabled) {
+                DiagLog.Write("host", "attach skipped: disable_host present");
+                return;
+            }
             IntPtr frame = (IntPtr)wb.HWND;
             DiagLog.Write("host", "Attach frame=" + frame + " class=" + ClassOf(frame) + " " + RectOf(frame));
             DumpTree(frame, 0);

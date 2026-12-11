@@ -344,54 +344,9 @@ Language="1033"
 
         <CustomAction Id="PreventDowngrading" Error="!(loc.ALREADY_INSTALLED)" />
 
-        <!-- 清掉安装目录里历史遗留的插件 DLL。
-             文件版本号被锁死在 1.6.5（AssemblyVersion 不变），Windows Installer 遇到
-             "版本相同" 的文件不会覆盖，于是 1.5.x 时代的旧插件（名字是当年的 GBK 乱码）
-             会一直躺在 ProgramData\QTTabBar 里，插件管理页显示成一堆乱码。
-             这里在 InstallFiles 之前把它们删干净，让后面的文件复制一定是全新写入。 -->
-        <!-- 版本号固定为 1.6.5，AssemblyVersion 永远是 1.6.5.0：
-             1. QTTabBar.dll 等 4 个程序集以 Assembly=".net" 装进 GAC，GAC 里同名同版本
-                的文件不会被新包覆盖，于是 explorer 一直加载旧代码；
-             2. 旧文件被 explorer 占用时，连卸载都删不掉它。
-             所以安装时先停掉 explorer、等它真正退出，再把 GAC 旧目录和 ProgramData 下的
-             旧插件 DLL 一起清掉，InstallFiles 就必然是全新写入。
-             重新拉起 explorer 交给安装结束页的复选框（那里走免提升的 ShellExecute）。 -->
-        <CustomAction Id="StopExplorerForUpgrade"
-                      Directory="TARGETDIR"
-                      ExeCommand="cmd.exe /c taskkill /f /im explorer.exe"
-                      Execute="deferred"
-                      Impersonate="no"
-                      Return="ignore" />
-        <CustomAction Id="WaitExplorerExit"
-                      Directory="TARGETDIR"
-                      ExeCommand="cmd.exe /c ping -n 3 127.0.0.1"
-                      Execute="deferred"
-                      Impersonate="no"
-                      Return="ignore" />
-        <CustomAction Id="PurgeStaleGacCopies"
-                      Directory="TARGETDIR"
-                      ExeCommand="cmd.exe /c rd /s /q &quot;%windir%\Microsoft.NET\assembly\GAC_MSIL\QTTabBar&quot; &amp; rd /s /q &quot;%windir%\Microsoft.NET\assembly\GAC_MSIL\QTPluginLib&quot; &amp; rd /s /q &quot;%windir%\Microsoft.NET\assembly\GAC_MSIL\BandObjectLib&quot; &amp; rd /s /q &quot;%windir%\Microsoft.NET\assembly\GAC_MSIL\Interop.SHDocVw&quot;"
-                      Execute="deferred"
-                      Impersonate="no"
-                      Return="ignore" />
 
-        <!-- 安装过程中把 explorer 杀掉了，装完必须把它拉回来，否则静默安装之后
-             用户会看到一个没有桌面、没有任务栏的屏幕。commit 动作在 InstallFinalize
-             之后执行、并且是按安装者身份（Impersonate=yes）运行，explorer 才是用户自己的
-             会话进程，而不是 SYSTEM。 -->
-        <CustomAction Id="RestartExplorer"
-                      Directory="TARGETDIR"
-                      ExeCommand="cmd.exe /c start &quot;&quot; explorer.exe"
-                      Execute="commit"
-                      Impersonate="yes"
-                      Return="ignore" />
 
-        <CustomAction Id="PurgeStalePluginDlls"
-                      Directory="INSTALLLOCATION"
-                      ExeCommand="cmd.exe /c del /q /f &quot;*.dll&quot;"
-                      Execute="deferred"
-                      Impersonate="no"
-                      Return="ignore" />
+
         
         <Condition Message="!(loc.REQUIRE_NET_FRAMEWORK)">
             <![CDATA[Installed OR NETFRAMEWORK48 >= "#528040"]]>
@@ -406,17 +361,8 @@ Language="1033"
 
       <InstallExecuteSequence>
         <!-- AppSearch must be done before RemoveExistingProducts and before FindRelatedProducts -->
-        <AppSearch Sequence="1"></AppSearch>
-        <!-- 这些是 in-script（Type 34）自定义动作，必须排在 InstallInitialize(1500)
-             之后、InstallFinalize 之前，否则 ICE77 直接报错。
-             顺序：停 explorer -> 等它退出 -> 清 GAC 旧程序集 -> 清安装目录旧插件 ->
-             卸掉旧产品 -> InstallFiles(4000) 全量写入。 -->
-        <Custom Action="StopExplorerForUpgrade" Sequence="1501">1</Custom>
-        <Custom Action="WaitExplorerExit" Sequence="1502">1</Custom>
-        <Custom Action="PurgeStaleGacCopies" Sequence="1503">NOT REMOVE</Custom>
-        <Custom Action="PurgeStalePluginDlls" Sequence="1504">NOT REMOVE</Custom>
-        <Custom Action="RestartExplorer" After="InstallFinalize">1</Custom>
-        <RemoveExistingProducts Sequence="1505">PREVIOUSVERSIONSINSTALLED</RemoveExistingProducts>
+        <AppSearch Sequence="1"></AppSearch>
+        <RemoveExistingProducts After="InstallValidate" />
       </InstallExecuteSequence>
         
         <InstallUISequence>
