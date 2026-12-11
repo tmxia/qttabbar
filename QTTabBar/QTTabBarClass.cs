@@ -662,6 +662,9 @@ namespace QTTabBarLib {
                                     }
                                 }
                                 */
+                                DiagLog.Write("mouse", "getmsg MBUTTONUP hwnd=" + msg.hwnd
+                                        + "(" + Win11Host.ClassOf(msg.hwnd) + ") itemActions="
+                                        + (Config.Mouse.ItemActions == null ? 0 : Config.Mouse.ItemActions.Count));
                                 Handle_MButtonUp_Tree(msg);
                             }
                             break;
@@ -837,6 +840,22 @@ namespace QTTabBarLib {
                                 break;
                             }
                             return ptr;*/
+
+                        case WM.MBUTTONUP: {
+                            // "Anywhere" middle-click. The options page lets users bind it
+                            // (target 任何地方), but only X1/X2 and the wheel were ever
+                            // handled here, so a middle-click binding silently did nothing.
+                            // Only consumed when the user actually configured something, so
+                            // Explorer's own middle-click behaviour is untouched by default.
+                            MouseChord middle = QTUtility.MakeMouseChord(MouseChord.Middle, ModifierKeys);
+                            BindAction middleAction;
+                            if(!Config.Mouse.GlobalMouseActions.TryGetValue(middle, out middleAction)) {
+                                break;
+                            }
+                            DiagLog.Write("bind", "global middle click -> " + middleAction);
+                            DoBindAction(middleAction);
+                            return ptr;
+                        }
 
                         case WM.XBUTTONDOWN:
 
@@ -4803,6 +4822,7 @@ namespace QTTabBarLib {
                         + " firstTabRect=" + (tabControl1.TabCount > 0 ? tabControl1.GetTabRect(0, false).ToString() : "n/a"));
             }
             catch { }
+            DumpMouseConfig();
         }
 
         private static void InitializeStaticFields() {
