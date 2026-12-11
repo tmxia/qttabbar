@@ -343,6 +343,18 @@ Language="1033"
         </Feature>
 
         <CustomAction Id="PreventDowngrading" Error="!(loc.ALREADY_INSTALLED)" />
+
+        <!-- 清掉安装目录里历史遗留的插件 DLL。
+             文件版本号被锁死在 1.6.5（AssemblyVersion 不变），Windows Installer 遇到
+             "版本相同" 的文件不会覆盖，于是 1.5.x 时代的旧插件（名字是当年的 GBK 乱码）
+             会一直躺在 ProgramData\QTTabBar 里，插件管理页显示成一堆乱码。
+             这里在 InstallFiles 之前把它们删干净，让后面的文件复制一定是全新写入。 -->
+        <CustomAction Id="PurgeStalePluginDlls"
+                      Directory="INSTALLLOCATION"
+                      ExeCommand="cmd.exe /c del /q /f &quot;*.dll&quot;"
+                      Execute="deferred"
+                      Impersonate="no"
+                      Return="ignore" />
         
         <Condition Message="!(loc.REQUIRE_NET_FRAMEWORK)">
             <![CDATA[Installed OR NETFRAMEWORK48 >= "#528040"]]>
@@ -359,6 +371,7 @@ Language="1033"
         <!-- AppSearch must be done before RemoveExistingProducts and before FindRelatedProducts -->
         <AppSearch Sequence="1"></AppSearch>
         <RemoveExistingProducts After="InstallValidate">PREVIOUSVERSIONSINSTALLED</RemoveExistingProducts>
+        <Custom Action="PurgeStalePluginDlls" After="InstallInitialize">NOT REMOVE</Custom>
       </InstallExecuteSequence>
         
         <InstallUISequence>
