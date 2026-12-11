@@ -84,6 +84,17 @@ namespace QTTabBarLib {
             DiagLog.Write("host", "Attach frame=" + frame + " class=" + ClassOf(frame) + " " + RectOf(frame));
             DumpTree(frame, 0);
 
+            // If something (a Windhawk mod such as "Classic Explorerframe for 24H2 and
+            // later", or a future shell build) has given the frame a real ReBarWindow32
+            // again, Explorer hosts the deskband itself through the normal toolband path.
+            // Standing down here is essential: two owners would double-parent the band,
+            // and the classic path is the one QTTabBar was actually written against.
+            IntPtr rebar = PInvoke.FindWindowEx(frame, IntPtr.Zero, "ReBarWindow32", null);
+            if (rebar != IntPtr.Zero) {
+                DiagLog.Write("host", "rebar present (" + rebar + "), letting Explorer host the deskband");
+                return;
+            }
+
             IntPtr host = FindHost(frame);
             if (host == IntPtr.Zero) {
                 DiagLog.Write("host", "no host window found under frame " + frame + ", giving up");
