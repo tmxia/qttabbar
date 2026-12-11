@@ -149,11 +149,11 @@ namespace QTTabBarLib {
             }, IntPtr.Zero);
         }
 
-        private static string ClassOf(IntPtr hwnd) {
+        internal static string ClassOf(IntPtr hwnd) {
             return hwnd == IntPtr.Zero ? "(null)" : PInvoke.GetClassName(hwnd);
         }
 
-        private static string RectOf(IntPtr hwnd) {
+        internal static string RectOf(IntPtr hwnd) {
             if (hwnd == IntPtr.Zero) return "(no rect)";
             try {
                 RECT r;
@@ -206,6 +206,8 @@ namespace QTTabBarLib {
             /// address bar. Explorer re-lays-out its children on every size change, so this
             /// has to be re-applied from WM_SIZE rather than done once.
             /// </summary>
+            private bool pushLogged;
+
             private void PushContentDown(int width, int height, int hostHeight) {
                 try {
                     if (!contentLooked) {
@@ -218,6 +220,11 @@ namespace QTTabBarLib {
                     if (newHeight <= 0) return;
                     PInvoke.SetWindowPos(content, IntPtr.Zero, 0, height, width, newHeight,
                         SWP_NOACTIVATE | SWP_NOZORDER);
+                    if (!pushLogged) {
+                        pushLogged = true;
+                        DiagLog.Write("host", "content pushed to y=" + height + " size=" + width + "x" + newHeight
+                                + " -> now " + RectOf(content));
+                    }
                 }
                 catch (Exception ex) {
                     DiagLog.Write("host", "push content failed: " + ex);

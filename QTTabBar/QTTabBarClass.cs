@@ -800,8 +800,24 @@ namespace QTTabBarLib {
             return PInvoke.CallNextHookEx(hHook_Key, nCode, wParam, lParam);
         }
 
+        private static int mouseDiagCount;
+
         private IntPtr CallbackMouseProc(int nCode, IntPtr wParam, IntPtr lParam) {
             try {
+                // Diagnostics: prove the hook is actually firing and show which window the
+                // cursor is over. Capped so it never floods the log.
+                if(nCode >= 0 && mouseDiagCount < 40) {
+                    mouseDiagCount++;
+                    try {
+                        MOUSEHOOKSTRUCT mhs = (MOUSEHOOKSTRUCT)Marshal.PtrToStructure(lParam, typeof(MOUSEHOOKSTRUCT));
+                        string cls = Win11Host.ClassOf(mhs.hwnd);
+                        DiagLog.Write("mouse", "msg=0x" + ((int)wParam).ToString("X4")
+                                + " pt=" + mhs.pt.x + "," + mhs.pt.y
+                                + " hwnd=" + mhs.hwnd + "(" + cls + ")"
+                                + " band=" + Handle);
+                    }
+                    catch { }
+                }
                 if(nCode >= 0 && !NowModalDialogShown) {
                     IntPtr ptr = (IntPtr)1;
                     switch(((int)wParam)) {
@@ -7443,8 +7459,17 @@ namespace QTTabBarLib {
         /**
          * Message hook, by indiff
          */
+        private static int bandMsgCount;
+
         protected override void WndProc(ref Message m) {
             try {
+                if(bandMsgCount < 40 && (m.Msg == WM.LBUTTONDOWN || m.Msg == WM.LBUTTONUP
+                        || m.Msg == WM.RBUTTONDOWN || m.Msg == WM.MBUTTONDOWN
+                        || m.Msg == WM.MOUSEWHEEL || m.Msg == WM.MOUSEMOVE)) {
+                    bandMsgCount++;
+                    DiagLog.Write("band", "wndproc msg=0x" + m.Msg.ToString("X4")
+                            + " client=" + Size.Width + "x" + Size.Height + " visible=" + Visible);
+                }
                 switch(m.Msg) {
                     case WM.APP + 1: // todo: what sends this?
                         NowModalDialogShown = m.WParam != IntPtr.Zero;

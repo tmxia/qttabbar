@@ -127,6 +127,14 @@ namespace QuizoPlugins {
         }
 
         public bool QueryShortcutKeys(out string[] descriptions) {
+            // ResStrs is filled in Initialize(), which only runs when the plugin is attached
+            // to a live tab bar. Options queries every plugin instance it can see, including
+            // ones that were only constructed, so this used to NRE and get logged as
+            // "plugin: Folder Memo!p.Instance.QueryShortcutKeys" every time the dialog opened.
+            if(ResStrs == null || ResStrs.Length == 0) {
+                descriptions = null;
+                return false;
+            }
             descriptions = new string[] { ResStrs[0] };
             return true;
         }
