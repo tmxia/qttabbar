@@ -66,6 +66,20 @@ namespace QTTabBarLib {
             }
             else {*/
 
+            // 到底有没有走到自动挂载、卡在哪一步，只靠 QTUtility2.log 那种分散的
+            // 日志看不出来，这里把判断依据一次性记进 DiagLog。
+            {
+                string procName;
+                try { procName = Process.GetCurrentProcess().ProcessName; }
+                catch { procName = "?"; }
+                DiagLog.Write("attach",
+                    "AutoLoader.SetSite site=" + (explorer == null ? "null" : "IWebBrowser2")
+                    + " proc=" + procName + " win11=" + QTUtility.IsWin11
+                    + " experimental=" + Config.Window.AutoEnableExperimental
+                    + " existingTab=" + (InstanceManager.GetThreadTabBar() != null)
+                    + " existingBar=" + (InstanceManager.GetThreadButtonBar() != null));
+            }
+
             if (explorer != null && Process.GetCurrentProcess().ProcessName.ToLower() != "iexplore")
             {
                 QTUtility2.log("QTTabBar AutoLoader SetSite ActivateIt ");
@@ -97,13 +111,18 @@ namespace QTTabBarLib {
                         try {
                             IntPtr hwnd = (IntPtr)wb.HWND;
                             if (hwnd == IntPtr.Zero || !PInvoke.IsWindowVisible(hwnd)) return false;
+                            DiagLog.Write("attach", "attaching to hwnd=" + hwnd);
                             ContextMenuOptions.AttachToWindow(wb);
                         }
-                        catch {
+                        catch (Exception ex) {
+                            DiagLog.Write("attach", "attach failed: " + ex);
                             // Fall through - treat as "done trying", not "keep retrying".
                         }
                         return true;
                     }, 500, 500, 10);
+                }
+                else if (QTUtility.IsWin11) {
+                    DiagLog.Write("attach", "auto-attach skipped: Enable QTTabBar on every window is off");
                 }
             }
 

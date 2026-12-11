@@ -280,7 +280,16 @@ namespace QTTabBarLib {
                         }
                         catch (Exception ex)
                         {
-                            QTUtility2.MakeErrorLog(ex, "Broadcast Task.Run target " + i);
+                            // 对方进程已经退出/通道已断的时候，广播必然失败，这是常态。
+                            // 以前这里无差别写异常日志，一次右键就能刷出好几条
+                            // "服务器未提供有意义的回复"，把真正的问题全淹了。
+                            if (ex is CommunicationException || ex is TimeoutException) {
+                                DiagLog.Write("ipc", "broadcast target " + i + " gone: " + ex.GetType().Name);
+                                try { callbacks.Remove(target); } catch { }
+                            }
+                            else {
+                                QTUtility2.MakeErrorLog(ex, "Broadcast Task.Run target " + i);
+                            }
                         }
                     }
                     QTUtility2.log("Broadcast Task.Run: completed " + i + " targets");

@@ -114,11 +114,20 @@ namespace QTTabBarLib {
                 // overlapping QTTabBarClass instance and corrupts drag/drop handoff.
                 // A real deskband is only ever instantiated once per window by
                 // Explorer, so mirror that here.
-                if(InstanceManager.GetThreadTabBar() != null) return;
+                if(InstanceManager.GetThreadTabBar() != null) {
+                    DiagLog.Write("attach", "AttachToWindow skipped: tab bar already exists on this thread");
+                    return;
+                }
 
                 QTTabBarClass tabBar = new QTTabBarClass();
+                DiagLog.Write("attach", "AttachToWindow: created QTTabBarClass, calling SetSite");
                 tabBar.SetSite(new ExplorerSiteAdapter(webBrowser));
                 tabBar.ShowDW(true);
+                // 挂上之后窗口到底有没有、尺寸多少、是否可见 —— 这是"选项能打开但
+                // 资源管理器里什么都看不到"最直接的证据。
+                DiagLog.Write("attach", "AttachToWindow: ShowDW done, hwnd=" + tabBar.Handle
+                    + " visible=" + PInvoke.IsWindowVisible(tabBar.Handle)
+                    + " rect=" + tabBar.Bounds);
                 QTUtility2.flog("ContextMenuOptions.AttachToWindow: SetSite/ShowDW completed");
             }
             catch(Exception ex) {

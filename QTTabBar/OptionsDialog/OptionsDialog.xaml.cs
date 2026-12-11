@@ -218,7 +218,12 @@ namespace QTTabBarLib {
                 {
                     str = str + " Alpha " + QTUtility.BetaRevision.Minor;
                 }
-                this.Title += str + QTUtility.BuildVerion; //  +"_" + QTUtility2.MakeVersionString();
+                // 把"实际加载的这份程序集是什么时候编译的"直接写进标题。
+                // 版本号固定 1.6.5 之后，光看版本没法判断装的是不是最新构建 ——
+                // 这个时间戳取自当前进程里正在跑的 QTTabBar.dll 的 PE 头，
+                // 装完打开选项窗口一眼就能对上是哪次构建。
+                this.Title += str + QTUtility.BuildVerion
+                    + "  build " + QTTabBarLib.QTUtility.GetLinkerTimestamp().ToString("yyyy-MM-dd HH:mm");
 
                 int i = 0;
                 tabbedPanel.ItemsSource = new OptionsDialogTab[] {
