@@ -112,7 +112,7 @@ namespace QTTabBarLib {
                             IntPtr hwnd = (IntPtr)wb.HWND;
                             if (hwnd == IntPtr.Zero || !PInvoke.IsWindowVisible(hwnd)) return false;
                             DiagLog.Write("attach", "attaching to hwnd=" + hwnd);
-                            ContextMenuOptions.AttachToWindow(wb);
+                            Win11Host.Attach(wb);
                         }
                         catch (Exception ex) {
                             DiagLog.Write("attach", "attach failed: " + ex);

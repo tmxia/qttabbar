@@ -1,0 +1,187 @@
+﻿//    This file is part of QTTabBar, a shell extension for Microsoft
+//    Windows Explorer.
+//
+//    Win11Host: host the tab bar without a rebar.
+//
+//    Windows 11 24H2 (build 26100) and later no longer enumerate DeskBands:
+//    the classic rebar (ReBarWindow32) that used to parent every toolband is
+//    gone, so QTTabBarClass is never instantiated by Explorer and the top tab
+//    bar simply does not exist. Upstream tracks this as indiff/qttabbar#483.
+//
+//    This class does the parenting Explorer used to do: create the tab bar
+//    control, hand it the IWebBrowser2 site, then re-parent its window into
+//    the Explorer frame ourselves and keep the geometry in sync.
+
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Windows.Forms;
+using SHDocVw;
+using QTTabBarLib.Interop;
+
+namespace QTTabBarLib {
+    internal static class Win11Host {
+
+        private const int GWL_STYLE = -16;
+        private const int WS_CHILD = 0x40000000;
+        private const int WS_POPUP = unchecked((int)0x80000000);
+        private const int WS_VISIBLE = 0x10000000;
+        private const int WS_CLIPSIBLINGS = 0x04000000;
+        private const int WS_CLIPCHILDREN = 0x02000000;
+
+        private const uint SWP_NOACTIVATE = 0x0010;
+        private const uint SWP_NOZORDER = 0x0004;
+        private const uint SWP_SHOWWINDOW = 0x0040;
+        private const uint SWP_FRAMECHANGED = 0x0020;
+
+        private const int WM_SIZE = 0x0005;
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern IntPtr SetParent(IntPtr hWndChild, IntPtr hWndNewParent);
+
+        [DllImport("user32.dll")]
+        private static extern bool GetClientRect(IntPtr hWnd, out PInvoke.RECT lpRect);
+
+        [DllImport("user32.dll")]
+        private static extern uint GetDpiForWindow(IntPtr hWnd);
+
+        /// <summary>Host window -> tracker, so a second attach on the same window is a no-op.</summary>
+        private static readonly Dictionary<IntPtr, BarHost> hosts = new Dictionary<IntPtr, BarHost>();
+
+        internal static void Attach(IWebBrowser2 wb) {
+            IntPtr frame = (IntPtr)wb.HWND;
+            DiagLog.Write("host", "Attach frame=" + frame + " class=" + ClassOf(frame) + " " + RectOf(frame));
+            DumpTree(frame, 0);
+
+            IntPtr host = FindHost(frame);
+            if (host == IntPtr.Zero) {
+                DiagLog.Write("host", "no host window found under frame " + frame + ", giving up");
+                return;
+            }
+            if (hosts.ContainsKey(host)) {
+                DiagLog.Write("host", "already hosted on " + host);
+                return;
+            }
+
+            QTTabBarClass bar = null;
+            try {
+                bar = new QTTabBarClass();
+                bar.SetSite(new ExplorerSiteAdapter(wb));
+                bar.ShowDW(true);
+                DiagLog.Write("host", "SetSite/ShowDW done, band hwnd=" + bar.Handle);
+
+                IntPtr bh = bar.Handle;
+                int style = (int)PInvoke.GetWindowLongPtr(bh, GWL_STYLE).ToInt64();
+                style = (style | WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS) & ~WS_POPUP;
+                PInvoke.SetWindowLongPtr(bh, GWL_STYLE, (IntPtr)style);
+                SetParent(bh, host);
+                DiagLog.Write("host", "re-parented band " + bh + " -> host " + host + " (" + ClassOf(host) + ")");
+
+                BarHost tracker = new BarHost(bar, host, frame);
+                hosts[host] = tracker;
+                tracker.Layout();
+                DiagLog.Write("host", "layout done: " + RectOf(bh) + " visible=" + PInvoke.IsWindowVisible(bh));
+            }
+            catch (Exception ex) {
+                DiagLog.Write("host", "attach failed: " + ex);
+                QTUtility2.MakeErrorLog(ex, "Win11Host.Attach");
+            }
+        }
+
+        /// <summary>
+        /// Explorer 24H2 keeps the browsing UI inside ShellTabWindowClass. Prefer it,
+        /// fall back to the frame's client area so we still get something on screen.
+        /// </summary>
+        private static IntPtr FindHost(IntPtr frame) {
+            IntPtr tab = IntPtr.Zero;
+            IntPtr after = IntPtr.Zero;
+            while ((after = PInvoke.FindWindowEx(frame, after, "ShellTabWindowClass", null)) != IntPtr.Zero) {
+                tab = after;
+                break;
+            }
+            if (tab != IntPtr.Zero) return tab;
+            return frame;
+        }
+
+        private static void DumpTree(IntPtr parent, int depth) {
+            if (depth > 3) return;
+            PInvoke.EnumChildWindows(parent, (hwnd, lparam) => {
+                DiagLog.Write("host", new string(' ', depth * 2) + "child " + hwnd + " " + ClassOf(hwnd) + " " + RectOf(hwnd)
+                    + " vis=" + PInvoke.IsWindowVisible(hwnd));
+                DumpTree(hwnd, depth + 1);
+                return true;
+            }, IntPtr.Zero);
+        }
+
+        private static string ClassOf(IntPtr hwnd) {
+            return hwnd == IntPtr.Zero ? "(null)" : PInvoke.GetClassName(hwnd);
+        }
+
+        private static string RectOf(IntPtr hwnd) {
+            if (hwnd == IntPtr.Zero) return "(no rect)";
+            try {
+                PInvoke.RECT r;
+                if (GetClientRect(hwnd, out r)) return "client=" + r.ToRectangle();
+                return "win=" + PInvoke.GetWindowRect(hwnd);
+            }
+            catch {
+                return "(rect failed)";
+            }
+        }
+
+        /// <summary>
+        /// Keeps the band glued to the top of its host and sizes it with the frame.
+        /// </summary>
+        private sealed class BarHost : NativeWindow {
+            private readonly QTTabBarClass bar;
+            private readonly IntPtr host, frame;
+
+            internal BarHost(QTTabBarClass bar, IntPtr host, IntPtr frame) {
+                this.bar = bar;
+                this.host = host;
+                this.frame = frame;
+                AssignHandle(host);
+            }
+
+            internal void Layout() {
+                try {
+                    if (bar == null || bar.IsDisposed) return;
+                    IntPtr bh = bar.Handle;
+                    PInvoke.RECT r;
+                    if (!GetClientRect(host, out r)) return;
+                    int width = r.Width;
+                    if (width <= 0) return;
+                    int height = ScaledHeight();
+                    PInvoke.SetWindowPos(bh, new IntPtr(1) /*HWND_TOP*/, 0, 0, width, height,
+                        SWP_NOACTIVATE | SWP_SHOWWINDOW | SWP_FRAMECHANGED);
+                    PInvoke.ShowWindow(bh, 5 /*SW_SHOW*/);
+                    DiagLog.Write("host", "layout " + width + "x" + height + " -> " + RectOf(bh));
+                }
+                catch (Exception ex) {
+                    DiagLog.Write("host", "layout failed: " + ex);
+                }
+            }
+
+            private int ScaledHeight() {
+                double scale = 1.0;
+                try {
+                    uint dpi = GetDpiForWindow(host);
+                    if (dpi >= 96) scale = dpi / 96.0;
+                }
+                catch {
+                    // GetDpiForWindow is Windows 10 1607+; on anything older the catch keeps 1.0
+                }
+                int h = (int)Math.Round(26 * scale);
+                return h < 20 ? 20 : h;
+            }
+
+            protected override void WndProc(ref Message m) {
+                if (m.Msg == WM_SIZE) {
+                    Layout();
+                }
+                base.WndProc(ref m);
+            }
+        }
+    }
+}
