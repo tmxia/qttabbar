@@ -1138,12 +1138,24 @@ namespace QTTabBarLib {
             }
             else // Load an external language file
             {
-                // Load language resources
+                // The tail of a positional array is padded from a built-in language. That used
+                // to be whichever language was selected in the dialog, not the language the
+                // external file is actually written in: a user on a 1.6.4-era Chinese language
+                // file with the built-in set to English got the newly added entries (options
+                // page 1 items 17-21) padded in English, so the options dialog showed a
+                // Chinese page with an English "Others" block. Pick the built-in that the
+                // file's own strings match instead.
+                Dictionary<string, string[]> donor = PickDonorBuiltIn(dict);
                 foreach (var pair in keyValuePairs)
                 {
                     if (urlKeys.Contains(pair.Key)) continue;
                     // Semicolon-delimited string, in order
                     string[] buildinValue = pair.Value.Split(SEPARATOR_CHAR);
+                    string[] donorValue;
+                    if (donor != null && donor.TryGetValue(pair.Key, out donorValue)
+                            && donorValue.Length >= buildinValue.Length) {
+                        buildinValue = donorValue;
+                    }
                     string[] res;
                     dict.TryGetValue(pair.Key, out res);
                     if (res == null) // If no corresponding value is found in dict, fall back to the built-in language.
@@ -1159,8 +1171,74 @@ namespace QTTabBarLib {
                     }
                 }
             }
+
+            // One line per (re)load: which language slot is active, whether an external file
+            // is in play, and how long the page-1 option array ended up. A Chinese UI showing
+            // English strings is a length/merge problem, and this says so directly.
+            try {
+                string[] probe;
+                if (dict.TryGetValue("Options_Page01_Window", out probe) && probe != null && probe.Length > 0) {
+                    DiagLog.Write("i18n", "builtin=" + Config.Lang.BuiltInLangSelectedIndex
+                            + " useLangFile=" + Config.Lang.UseLangFile
+                            + " file=" + (Config.Lang.LangFile ?? "")
+                            + " page01=" + probe.Length + " last=\"" + probe[probe.Length - 1] + "\"");
+                }
+            }
+            catch { }
         }
 
+
+        /// <summary>Built-in resource set for one of the language slots, split exactly as
+        /// <see cref="ValidateTextResources(ref Dictionary{string, string[]})"/> splits it.</summary>
+        private static Dictionary<string, string[]> BuiltInDict(int index) {
+            IEnumerable<KeyValuePair<string, string>> kv = null;
+            try {
+                switch(index) {
+                    case 0: kv = Resources_String.ResourceManager.GetResourceStrings(); break;
+                    case 1: kv = Resource_String_zh_CN.ResourceManager.GetResourceStrings(); break;
+                    case 2: kv = Resources_String_de_DE.ResourceManager.GetResourceStrings(); break;
+                    case 3: kv = Resources_String_pt_BR.ResourceManager.GetResourceStrings(); break;
+                    case 4: kv = Resources_String_es_ES.ResourceManager.GetResourceStrings(); break;
+                    case 5: kv = Resources_String_fr_FR.ResourceManager.GetResourceStrings(); break;
+                    case 6: kv = Resources_String_tr_TR.ResourceManager.GetResourceStrings(); break;
+                    case 7: kv = Resources_String_ru_RU.ResourceManager.GetResourceStrings(); break;
+                }
+            }
+            catch { return null; }
+            if (kv == null) return null;
+            Dictionary<string, string[]> d = new Dictionary<string, string[]>();
+            foreach(var pair in kv) d[pair.Key] = pair.Value.Split(SEPARATOR_CHAR);
+            return d;
+        }
+
+        /// <summary>
+        /// Which built-in language the external language file was written from. Compared on the
+        /// long positional arrays, where a translation and its source agree verbatim on the
+        /// entries that were never translated (item names, hotkey labels, ...).
+        /// </summary>
+        private static Dictionary<string, string[]> PickDonorBuiltIn(Dictionary<string, string[]> loaded) {
+            if (loaded == null) return null;
+            string[] sample;
+            if (!loaded.TryGetValue("Options_Page01_Window", out sample) || sample == null || sample.Length == 0) return null;
+            int probe = Math.Min(sample.Length, 17);
+            int best = -1, bestScore = 0;
+            for (int i = 0; i < 8; i++) {
+                Dictionary<string, string[]> cand = BuiltInDict(i);
+                if (cand == null) continue;
+                string[] other;
+                if (!cand.TryGetValue("Options_Page01_Window", out other) || other == null) continue;
+                int score = 0;
+                int n = Math.Min(probe, other.Length);
+                for (int k = 0; k < n; k++) {
+                    if (string.Equals(sample[k], other[k], StringComparison.Ordinal)) score++;
+                }
+                if (score > bestScore) { bestScore = score; best = i; }
+            }
+            DiagLog.Write("i18n", "lang file entries=" + sample.Length + " donor builtin=" + best
+                    + " score=" + bestScore + "/" + probe);
+            if (best < 0) return null;
+            return BuiltInDict(best);
+        }
 
         public static bool isChinese()
         {
